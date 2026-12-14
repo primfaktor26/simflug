@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Simflug EDAZ → BER 24R</title>
+<meta name="claude:search" content="Interaktive Flugvorbereitung für einen Simulator-Prüfungsflug mit einer Cessna 172 von Schönhagen zur Nordbahn des BER. Dunkle Karte der Route mit mitfliegendem Flugzeug, Stoppuhr-Flugmodus mit Warnungen vor jedem Kurswechsel, abhakbaren Checklisten, Gleitpfad-Grafik und Rechner für Koppelnavigation und Kreuzpeilung. Ähnlich einem Navigationslog oder Kniebrett für Piloten.">
+<style>
+:root{--bg:#0b1220;--pane:#111a2e;--card:#16223b;--line:#25324d;--tx:#e6edf7;--mut:#93a3bd;--ok:#4ade80;--acc:#38bdf8;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:#0b1220ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 10px 0}
+.top{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.top h1{font-size:18px;margin:0;font-weight:650}
+.top .sub{color:var(--mut);font-size:14px}
+.clock{margin-left:auto;display:flex;gap:6px;align-items:center}
+.clock b{font:600 24px ui-monospace,Menlo,monospace;min-width:84px;text-align:right}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:1;text-align:center;padding:12px 10px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--tx);border-color:var(--acc)}
+button,.btn{font:inherit;font-weight:600;color:var(--tx);background:#1e2d4d;border:1px solid #33456b;border-radius:10px;min-height:48px;min-width:48px;padding:8px 14px;touch-action:manipulation}
+button:active{background:#2b406b}
+button.pri{background:#0369a1;border-color:#0ea5e9}
+button.red{background:#4c1d1d;border-color:#7f2d2d}
+main{display:grid;grid-template-columns:1fr;gap:0}
+/* Vollbild: die Seite selbst scrollt nie (sonst beendet das iPad beim Wischen das Vollbild) – nur die Bereiche darin */
+html.fs,html.fs body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.fs body{display:flex;flex-direction:column}
+html.fs header{position:static;flex:none}
+html.fs main{flex:1 1 0;min-height:0;height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (min-width:980px){html.fs main{overflow:hidden}html.fs #mapPane,html.fs #panes{overscroll-behavior:contain}}
+@media (min-width:980px){main{grid-template-columns:minmax(0,52%) minmax(0,48%);height:calc(100vh - 106px)} #mapPane{height:100%;overflow-y:auto} #panes{overflow-y:auto;height:100%}}
+#mapPane{background:#0a1020;border-right:1px solid var(--line);display:flex;flex-direction:column}
+#mapWrap{position:relative;flex:1;min-height:300px;height:44vh}
+@media (min-width:980px){#mapWrap{height:auto}}
+#fbar{border-top:1px solid var(--line);background:#0d1628;padding:8px 10px}
+#glideWrap{border-top:1px solid var(--line);background:#0a1020;padding:2px 6px}
+#glide{width:100%;height:auto;display:block;max-height:190px}
+.fb-top{display:flex;align-items:center;gap:10px}
+.fb-n{width:34px;height:34px;border-radius:50%;color:#0a1020;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:18px}
+.fb-set{font-size:22px;font-weight:800;line-height:1.15}
+.fb-next{font-size:15px;color:var(--mut)}
+.fb-rem{margin-left:auto;text-align:right;font:700 28px ui-monospace,Menlo,monospace}
+.fb-rem small{display:block;font:500 12px -apple-system,sans-serif;color:var(--mut)}
+.fb-dur{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0;font-size:14px}
+.fb-dur span{background:#16223b;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.fb-btns{display:flex;gap:8px}.fb-btns button{flex:1}
+.fb-prog{height:6px;background:#1d2a44;border-radius:3px;margin-top:6px;overflow:hidden}.fb-prog i{display:block;height:100%}
+#alert{position:absolute;left:10px;right:70px;top:10px;display:none;background:#facc15;color:#1a1300;border-radius:14px;padding:12px 16px;font-size:24px;font-weight:800;box-shadow:0 6px 24px #0008;animation:pulse 1s infinite alternate}
+#alert.show{display:block}#alert small{display:block;font-size:15px;font-weight:600}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.02);background:#fde047}}
+#overlay{position:fixed;inset:0;z-index:50;background:#020617e6;display:none;align-items:center;justify-content:center;padding:20px}
+#overlay.show{display:flex}
+.ov{background:#111a2e;border:3px solid #4ade80;border-radius:20px;padding:22px;max-width:640px;width:100%;max-height:100%;overflow:auto}
+.ov h2{font-size:30px;margin:0 0 4px;color:#4ade80}.ov .ovsub{color:var(--mut);margin-bottom:12px}
+.ov ol{font-size:24px;font-weight:700;padding-left:30px;margin:10px 0 18px}.ov li{margin:8px 0}
+.ov .fb-btns button{min-height:64px;font-size:20px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{display:flex;flex-direction:column;align-items:center;min-width:140px;line-height:1.2}
+.seg button small{font-weight:500;color:var(--mut);font-size:12px}
+.seg button.on{background:#0369a1;border-color:#38bdf8}.seg button.on small{color:#e0f2fe}
+.flying .leg,.flying .tag{opacity:.3}.flying .leg.cur,.flying .tag.cur{opacity:1}.leg.cur{stroke-width:calc(.7px * var(--k))}
+.legcard.cur{outline:3px solid var(--c);box-shadow:0 0 18px -4px var(--c)}
+.plane{fill:#facc15;stroke:#0a1020;stroke-width:.15}
+.gpgrid{stroke:#1d2a44}.gpax{fill:#64748b;font-size:11px;text-anchor:middle}.gpax.y{text-anchor:end}
+.gpbeam{fill:#f8fafc12}.gpline{stroke:#f8fafc;stroke-width:3}.gplevel{stroke:#4ade80;stroke-width:3;stroke-dasharray:8 5}
+.gpground{stroke:#475569;stroke-width:2}.gprwy{stroke:#e2e8f0;stroke-width:6}
+.gptick{stroke:#33456b;stroke-dasharray:2 3}.gpdot{fill:#38bdf8}
+.gpt{fill:#e6edf7;font-size:13px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#0a1020;stroke-width:3px}
+.gpt.big{font-size:15px;fill:#fde68a}.gpt.ap{fill:#f87171}.gpap{fill:#f87171}.gpt.fap{fill:#fbbf24}.gpfap{fill:#fbbf24}
+.gpplane{fill:#facc15;stroke:#0a1020;stroke-width:2}.gparrow{stroke:#0a1020;stroke-width:2;fill:none}
+#map{width:100%;height:100%;touch-action:none;display:block;user-select:none;-webkit-user-select:none}
+.mapbtn{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.mapbtn button{background:#162238e6;font-size:22px;padding:0}
+#info{position:absolute;left:10px;bottom:10px;right:70px;background:#111a2ef2;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;display:none}
+#info.show{display:block}
+#info b{font-size:17px}
+#panes{padding:12px 14px 80px}
+section{display:block;margin-bottom:28px}
+.clock,.mapbtn,#ckReset,#fbar{display:none}.js #fbar{display:block}.js .clock,.js .mapbtn{display:flex}.js #ckReset{display:inline-block}
+.js section.pane{display:none}.js section.pane.on{display:block}
+h2{font-size:21px;margin:6px 0 10px}
+h3{font-size:18px;margin:18px 0 8px;color:var(--acc)}
+.note{color:var(--mut);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.box.warn{border-color:#78591a;background:#2a2312}
+/* Map */
+/* --k = Ausschnittbreite / Startbreite: Symbole, Schrift und Linien bleiben beim Zoomen gleich gross auf dem Bildschirm */
+#map{--k:1}#map .s{transform:scale(var(--k))}
+.grid{stroke:#1d2a44;stroke-width:calc(.06px * var(--k))}.glbl{fill:#4b5d80;font-size:calc(.85px * var(--k))}
+.rwy{stroke:#cbd5e1;stroke-width:calc(.5px * var(--k));stroke-linecap:butt}
+.feather{fill:#f8fafc14;stroke:#f8fafc55;stroke-width:calc(.08px * var(--k))}
+.leg{stroke-width:calc(.32px * var(--k));stroke-linecap:round}.leg.dash{stroke-dasharray:calc(.7px * var(--k)) calc(.5px * var(--k))}
+.brg{stroke:#a78bfa;stroke-width:calc(.12px * var(--k));stroke-dasharray:calc(.3px * var(--k)) calc(.3px * var(--k))}
+.lbl{font-size:1.3px;fill:#e6edf7;font-weight:600;paint-order:stroke;stroke:#0a1020;stroke-width:.32px}
+.kopl{fill:#c4b5fd}
+.num{font-size:1.2px;font-weight:800;text-anchor:middle;fill:#0a1020}
+.mk{fill:#0a1020;stroke:#e6edf7;stroke-width:.2}.mk.vor{stroke:#7dd3fc}.mk.ils{stroke:#f8fafc;fill:#f8fafc55}.mk.fap{fill:#fbbf24;stroke:#0a1020}.mk.apt{fill:none;stroke:#fbbf24;stroke-width:.22}.mk.kop{stroke:#a78bfa;stroke-width:.28}.mk.fixx{stroke:#f472b6;stroke-width:.3}
+.hit{fill:transparent}.pt{cursor:pointer}
+/* Strecken */
+.legcard,.phase{scroll-margin-top:10px}@media (max-width:979px){.legcard,.phase{scroll-margin-top:120px}}
+.legcard{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;margin:8px 0}
+.lnum{width:30px;height:30px;border-radius:50%;background:var(--c);color:#0a1020;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.lmain{flex:1;min-width:0}
+.lft{font-weight:650}
+.lvals{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:2px 0}
+.lvals .big{font-size:28px;font-weight:800;color:var(--c)}
+.lvals .eta{color:var(--mut)}
+.lnav{font-size:15px}.lalt{font-size:14px;color:var(--mut)}
+/* Checklisten */
+.phase{background:var(--pane);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.phase summary{list-style:none;padding:14px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer}
+.phase summary::-webkit-details-marker{display:none}
+.phase summary .cnt{margin-left:auto;font-size:15px;color:var(--mut)}
+.phase.done summary{color:var(--ok)}
+.ck{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line);min-height:56px;cursor:pointer}
+.ck input{width:30px;height:30px;flex:none;accent-color:#22c55e;margin:0}
+.ck:has(input:checked) span{color:#6b7b96;text-decoration:line-through}
+.ck b{color:#fde68a}.mo{white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
+.ck .why{display:block;font-size:14px;color:var(--mut);text-decoration:none}
+.sep{padding:8px 14px;background:#0d1628;color:var(--acc);font-weight:700;font-size:15px;border-top:1px solid var(--line)}
+/* Rechner */
+.inrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.inrow label{width:120px;font-weight:600}
+.inrow input,.inrow select{font:600 24px ui-monospace,Menlo,monospace;width:110px;min-height:52px;border-radius:10px;border:1px solid #33456b;background:#0d1628;color:var(--tx);padding:6px 10px;text-align:center}
+.inrow select{font-size:17px;width:auto}
+.res{font-size:16px}
+.res .huge{font-size:44px;font-weight:800;color:var(--ok);line-height:1.1}
+.res .mid{font-size:26px;font-weight:800;color:#c4b5fd}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
+th{color:var(--mut);font-weight:600}
+td.n{font:600 17px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:#0d1628;border-radius:8px;padding:10px;margin:6px 0;overflow-x:auto}
+.proof h4{margin:14px 0 4px}
+.cmp td:first-child{color:var(--mut)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.wrn{color:var(--warn)}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Simflug"><meta name="theme-color" content="#0b1220">
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Simflug EDAZ 25 → BER 24R</h1><div class="sub">C172 G1000 · 100 kt · Missweisung 5° O · UBURU 4000 ft</div></div>
+    <div class="clock"><b id="sw">0:00</b><button id="swBtn" class="pri" aria-label="Stoppuhr starten oder anhalten">▶︎</button><button id="swRst" aria-label="Stoppuhr zurücksetzen">⟲</button><button id="fsBtn" aria-label="Vollbild ein oder aus" title="Vollbild">⛶</button></div>
+  </div>
+  <nav>
+    <a href="#route">Route</a><a href="#check">Checklisten</a><a href="#calc">Kursvorgabe</a><a href="#proof">Rechenweg</a><a href="#infos">Infos</a>
+  </nav>
+</header>
+<main>
+  <div id="mapPane">
+    <div id="mapWrap"><svg id="map" viewBox="-25 -24 61 42" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Karte der Flugroute"><line x1="-26" x2="37" y1="15" y2="15" class="grid"/><text class="glbl" x="-24.6" y="14.7">52°00'N</text><line x1="-26" x2="37" y1="5.000000000000142" y2="5.000000000000142" class="grid"/><text class="glbl" x="-24.6" y="4.700000000000142">52°10'N</text><line x1="-26" x2="37" y1="-4.999999999999716" y2="-4.999999999999716" class="grid"/><text class="glbl" x="-24.6" y="-5.299999999999716">52°20'N</text><line x1="-26" x2="37" y1="-14.999999999999574" y2="-14.999999999999574" class="grid"/><text class="glbl" x="-24.6" y="-15.299999999999574">52°30'N</text><line x1="-26" x2="37" y1="-24.99999999999943" y2="-24.99999999999943" class="grid"/><text class="glbl" x="-24.6" y="-25.299999999999432">52°40'N</text><line y1="-25" y2="19" x1="-22.03982208124016" x2="-22.03982208124016" class="grid"/><text class="glbl" x="-21.73982208124016" y="17.4">13°00'</text><line y1="-25" y2="19" x1="-15.917649280895692" x2="-15.917649280895692" class="grid"/><text class="glbl" x="-15.61764928089569" y="17.4">13°10'</text><line y1="-25" y2="19" x1="-9.795476480551219" x2="-9.795476480551219" class="grid"/><text class="glbl" x="-9.495476480551218" y="17.4">13°20'</text><line y1="-25" y2="19" x1="-3.673303680206748" x2="-3.673303680206748" class="grid"/><text class="glbl" x="-3.373303680206748" y="17.4">13°30'</text><line y1="-25" y2="19" x1="2.448869120137723" x2="2.448869120137723" class="grid"/><text class="glbl" x="2.748869120137723" y="17.4">13°40'</text><line y1="-25" y2="19" x1="8.571041920482195" x2="8.571041920482195" class="grid"/><text class="glbl" x="8.871041920482195" y="17.4">13°50'</text><line y1="-25" y2="19" x1="14.693214720826665" x2="14.693214720826665" class="grid"/><text class="glbl" x="14.993214720826666" y="17.4">14°00'</text><line y1="-25" y2="19" x1="20.815387521171136" x2="20.815387521171136" class="grid"/><text class="glbl" x="21.115387521171137" y="17.4">14°10'</text><line y1="-25" y2="19" x1="26.93756032151561" x2="26.93756032151561" class="grid"/><text class="glbl" x="27.23756032151561" y="17.4">14°20'</text><line y1="-25" y2="19" x1="33.05973312186008" x2="33.05973312186008" class="grid"/><text class="glbl" x="33.359733121860074" y="17.4">14°30'</text><path d="M-2.86,-7.59 L9.05,-11.50 L8.58,-12.72Z" class="feather"/><line x1="-15.901833667828154" y1="2.7001666666664903" x2="-16.475685331647085" y2="2.845999999999833" class="rwy"/><line x1="-2.712122550552597" y1="-7.649999999999864" x2="-4.224299232237708" y2="-7.059999999999889" class="rwy"/><line x1="-2.8223216609588024" y1="-6.5099999999999625" x2="-4.830394339471771" y2="-5.730000000000075" class="rwy"/><line x1="-15.901833667828154" y1="2.7001666666664903" x2="-18.343050071965518" y2="3.8733333333334485" stroke="#fbbf24" class="leg" data-leg="1"/><g class="tag" data-leg="1" transform="translate(-17.12,0.89)"><g class="s"><circle r="1.05" fill="#fbbf24"/><text class="num" y="0.42">1</text><text class="lbl" x="1.5" y="0.45" fill="#fbbf24">237° · 1:38</text></g></g><line x1="-18.343050071965518" y1="3.8733333333334485" x2="-18.15122199088804" y2="10.181666666666302" stroke="#fb7185" class="leg" data-leg="2"/><g class="tag" data-leg="2" transform="translate(-18.25,7.03)"><g class="s"><circle r="1.05" fill="#fb7185"/><text class="num" y="0.42">2</text><text class="lbl" x="1.5" y="0.45" fill="#fb7185">173° · 3:47</text></g></g><line x1="-18.15122199088804" y1="10.181666666666302" x2="-1.3461637625823843" y2="13.831500000000005" stroke="#e879f9" class="leg" data-leg="3"/><g class="tag" data-leg="3" transform="translate(-9.75,12.01)"><g class="s"><circle r="1.05" fill="#e879f9"/><text class="num" y="0.42">3</text><text class="lbl" x="1.5" y="0.45" fill="#e879f9">097° · 10:22</text></g></g><line x1="-1.3461637625823843" y1="13.831500000000005" x2="27.867212261248113" y2="-18.16050000000004" stroke="#22d3ee" class="leg" data-leg="4"/><g class="tag" data-leg="4" transform="translate(13.26,-2.16)"><g class="s"><circle r="1.05" fill="#22d3ee"/><text class="num" y="0.42">4</text><text class="lbl" x="1.5" y="0.45" fill="#22d3ee">037° · 25:59</text></g></g><line x1="27.867212261248113" y1="-18.16050000000004" x2="8.271876703223688" y2="-11.894753889902887" stroke="#a78bfa" class="leg dash" data-leg="?"/><g class="tag" data-leg="?" transform="translate(18.07,-15.03)"><g class="s"><circle r="1.05" fill="#a78bfa"/><text class="num" y="0.42">?</text><text class="lbl" x="1.5" y="0.45" fill="#a78bfa">Kursvorgabe ?</text></g></g><line x1="8.271876703223688" y1="-11.894753889902887" x2="-2.8635809221772237" y2="-7.5914215059260925" stroke="#f8fafc" class="leg" data-leg="7"/><g class="tag" data-leg="7" transform="translate(2.70,-9.74)"><g class="s"><circle r="1.05" fill="#f8fafc"/><text class="num" y="0.42">7</text><text class="lbl" x="1.5" y="0.45" fill="#f8fafc">ILS 244° · 7:08</text></g></g><g class="pt" data-id="THR25" transform="translate(-15.90,2.70)"><g class="s"><circle r="2.2" class="hit"/><circle r="0.55" class="mk apt"/></g></g><g class="pt" data-id="AZ106" transform="translate(-18.34,3.87)"><g class="s"><circle r="2.2" class="hit"/><path d="M0,-0.9 L0.8,0.6 L-0.8,0.6Z" class="mk"/></g></g><g class="pt" data-id="AZ108" transform="translate(-18.15,10.18)"><g class="s"><circle r="2.2" class="hit"/><path d="M0,-0.9 L0.8,0.6 L-0.8,0.6Z" class="mk"/></g></g><g class="pt" data-id="KLF" transform="translate(-1.35,13.83)"><g class="s"><circle r="2.2" class="hit"/><path d="M-0.5,-0.87 L0.5,-0.87 L1,0 L0.5,0.87 L-0.5,0.87 L-1,0Z" class="mk vor"/><circle r="0.18" fill="#7dd3fc"/></g></g><g class="pt" data-id="DB457" transform="translate(27.87,-18.16)"><g class="s"><circle r="2.2" class="hit"/><path d="M0,-0.9 L0.8,0.6 L-0.8,0.6Z" class="mk"/></g></g><g class="pt" data-id="BBI" transform="translate(-5.36,-5.52)"><g class="s"><circle r="2.2" class="hit"/><path d="M-0.5,-0.87 L0.5,-0.87 L1,0 L0.5,0.87 L-0.5,0.87 L-1,0Z" class="mk vor"/><circle r="0.18" fill="#7dd3fc"/></g></g><g class="pt" data-id="FWE" transform="translate(19.49,-9.68)"><g class="s"><circle r="2.2" class="hit"/><path d="M-0.5,-0.87 L0.5,-0.87 L1,0 L0.5,0.87 L-0.5,0.87 L-1,0Z" class="mk vor"/><circle r="0.18" fill="#7dd3fc"/></g></g><g class="pt" data-id="IBNW" transform="translate(-3.05,-7.52)"><g class="s"><circle r="2.2" class="hit"/><circle r="0.4" class="mk ils"/></g></g><g class="pt" data-id="UBURU" transform="translate(8.27,-11.89)"><g class="s"><circle r="2.2" class="hit"/><path d="M0,-1 L1,0 L0,1 L-1,0Z" class="mk fap"/></g></g><g class="pt" data-id="THR24R" transform="translate(-2.86,-7.59)"><g class="s"><circle r="2.2" class="hit"/><circle r="0.55" class="mk apt"/></g></g><g transform="translate(-15.90,2.70)"><text class="lbl s" x="1.2" y="1.9">EDAZ 25</text></g><g transform="translate(-18.34,3.87)"><text class="lbl s" x="-5.2" y="-0.8">AZ106</text></g><g transform="translate(-18.15,10.18)"><text class="lbl s" x="-5.2" y="0.5">AZ108</text></g><g transform="translate(-1.35,13.83)"><text class="lbl s" x="1.3" y="1.8">KLF 115,15</text></g><g transform="translate(27.87,-18.16)"><text class="lbl s" x="-2" y="-1.6">DB457</text></g><g transform="translate(-5.36,-5.52)"><text class="lbl s" x="-6.6" y="2">BBI 114,10</text></g><g transform="translate(19.49,-9.68)"><text class="lbl s" x="1.3" y="1.8">FWE 113,30</text></g><g transform="translate(-3.05,-7.52)"><text class="lbl s" x="-7.6" y="-1">IBNW 109,90</text></g><g transform="translate(8.27,-11.89)"><text class="lbl s" x="-3" y="-1.6">UBURU 4000 ft</text></g><g transform="translate(-2.86,-7.59)"><text class="lbl s" x="-2.5" y="2.3">BER 24R</text></g></svg>
+      <div class="mapbtn"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zreset" aria-label="Ansicht zurücksetzen">⟲</button></div>
+      <div id="alert" role="alert"></div>
+      <div id="info"></div>
+    </div>
+    <div id="fbar"></div>
+    <div id="glideWrap"><svg id="glide" viewBox="0 0 600 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gleitpfad-Profil ILS 24R"><line x1="40" x2="575" y1="128.88888888888889" y2="128.88888888888889" class="gpgrid"/><text class="gpax y" x="34" y="132.88888888888889">1000</text><line x1="40" x2="575" y1="97.77777777777777" y2="97.77777777777777" class="gpgrid"/><text class="gpax y" x="34" y="101.77777777777777">2000</text><line x1="40" x2="575" y1="66.66666666666667" y2="66.66666666666667" class="gpgrid"/><text class="gpax y" x="34" y="70.66666666666667">3000</text><line x1="40" x2="575" y1="35.55555555555556" y2="35.55555555555556" class="gpgrid"/><text class="gpax y" x="34" y="39.55555555555556">4000</text><path d="M560,153.3111111111111 L159.29411764705884,-6.632708148148112 L159.29411764705884,53.88657481481481Z" class="gpbeam"/><line x1="40" x2="196" y1="35.5064" y2="35.5064" class="gplevel"/><line x1="196" y1="35.5064" x2="560" y2="153.3111111111111" class="gpline"/><line x1="40" x2="578.3529411764706" y1="155.20888888888888" y2="155.20888888888888" class="gpground"/><line x1="560" x2="578.3529411764706" y1="155.20888888888888" y2="155.20888888888888" class="gprwy"/><line x1="260.235294117647" x2="260.235294117647" y1="56.08888888888889" y2="155.20888888888888" class="gptick"/><circle cx="260.235294117647" cy="56.08888888888889" r="3" class="gpdot"/><text class="gpt" x="260.235294117647" y="48.08888888888889">3340</text><text class="gpax" x="260.235294117647" y="178" text-anchor="middle">10 DME</text><line x1="321.4117647058823" x2="321.4117647058823" y1="76" y2="155.20888888888888" class="gptick"/><circle cx="321.4117647058823" cy="76" r="3" class="gpdot"/><text class="gpt" x="321.4117647058823" y="68">2700</text><text class="gpax" x="321.4117647058823" y="178" text-anchor="middle">8 DME</text><line x1="382.5882352941176" x2="382.5882352941176" y1="95.91111111111111" y2="155.20888888888888" class="gptick"/><circle cx="382.5882352941176" cy="95.91111111111111" r="3" class="gpdot"/><text class="gpt" x="382.5882352941176" y="87.91111111111111">2060</text><text class="gpax" x="382.5882352941176" y="178" text-anchor="middle">6 DME</text><line x1="443.76470588235287" x2="443.76470588235287" y1="115.51111111111112" y2="155.20888888888888" class="gptick"/><circle cx="443.76470588235287" cy="115.51111111111112" r="3" class="gpdot"/><text class="gpt" x="443.76470588235287" y="107.51111111111112">1430</text><text class="gpax" x="443.76470588235287" y="178" text-anchor="middle">4 DME</text><line x1="504.9411764705882" x2="504.9411764705882" y1="135.42222222222222" y2="155.20888888888888" class="gptick"/><circle cx="504.9411764705882" cy="135.42222222222222" r="3" class="gpdot"/><text class="gpt" x="504.9411764705882" y="127.42222222222222">790</text><text class="gpax" x="504.9411764705882" y="178" text-anchor="middle">2 DME</text><circle cx="547.022590305764" cy="149.11111111111111" r="4" class="gpap"/><text class="gpt ap" x="541.022590305764" y="139.11111111111111" text-anchor="end">AP aus ≈ 350 ft</text><path d="M196,28.5064 l7,7 l-7,7 l-7,-7Z" class="gpfap"/><text class="gpt fap" x="196" y="23.5064">UBURU 4000 ft · 12,1 DME</text><text class="gpt" x="44" y="27.5064" text-anchor="start">4000 ft halten</text><text class="gpt big" x="422.3529411764706" y="38.66666666666666">3° Gleitpfad · 318 ft pro NM</text><text class="gpax" x="422.3529411764706" y="55.66666666666666" text-anchor="middle" style="font-size:12px">80 kt ≈ 420 ft/min · 100 kt ≈ 530 ft/min</text><text class="gpax" x="560" y="178" text-anchor="middle">Schwelle</text><g id="gpPlane" style="display:none"><circle r="7" class="gpplane"/><path d="M-5,0 L5,0 M2,-3 L5,0 L2,3" class="gparrow"/></g></svg></div>
+  </div>
+  <div id="overlay" role="dialog" aria-modal="true"></div>
+  <div id="panes">
+
+<section class="pane" id="route">
+  <h2>Route &amp; Navigationslog</h2>
+  <p class="note">Steuerkurs (groß) = missweisend (mg), daneben rechtweisend (rw), Strecke, Flugzeit bei 100 kt, Zeit ab Start. Windstille → Steuerkurs = Kurs.</p>
+  <div id="legs"><div class="legcard" style="--c:#fbbf24"><div class="lnum">1</div><div class="lmain">
+      <div class="lft">EDAZ Piste 25 → AZ106</div>
+      <div class="lvals"><span class="big">237° mg</span><span>241,5° rw</span><span>2,71 NM</span><span>1:38</span><span class="eta">an 1:38</span></div>
+      <div class="lnav">HDG-Bug 237°</div><div class="lalt">Steigen auf 2000 ft (VS +750)</div></div></div><div class="legcard" style="--c:#fb7185"><div class="lnum">2</div><div class="lmain">
+      <div class="lft">AZ106 → AZ108</div>
+      <div class="lvals"><span class="big">173° mg</span><span>178,3° rw</span><span>6,31 NM</span><span>3:47</span><span class="eta">an 5:25</span></div>
+      <div class="lnav">HDG-Bug 173°</div><div class="lalt">2000 ft</div></div></div><div class="legcard" style="--c:#e879f9"><div class="lnum">3</div><div class="lmain">
+      <div class="lft">AZ108 → KLF</div>
+      <div class="lvals"><span class="big">097° mg</span><span>102,2° rw</span><span>17,27 NM</span><span>10:22</span><span class="eta">an 15:47</span></div>
+      <div class="lnav">NAV1 115,15 KLF · CRS 097° TO · CDI VOR1</div><div class="lalt">2000 ft</div></div></div><div class="legcard" style="--c:#22d3ee"><div class="lnum">4</div><div class="lmain">
+      <div class="lft">KLF → DB457</div>
+      <div class="lvals"><span class="big">037° mg</span><span>42,4° rw</span><span>43,31 NM</span><span>25:59</span><span class="eta">an 41:46</span></div>
+      <div class="lnav">NAV1 KLF · CRS 037° FROM · DB457 bei DME 43,3</div><div class="lalt">nach KLF auf 4000 ft (VS +500)</div></div></div><div class="legcard" style="--c:#a78bfa"><div class="lnum">5</div><div class="lmain">
+      <div class="lft">DB457 → Koppelpunkt</div>
+      <div class="lvals"><span class="big">HDG ?</span><span>gibt Prüferin vor</span><span>–</span><span>Zeit ?</span><span class="eta"></span></div>
+      <div class="lnav">→ Tab „Kursvorgabe“ ausfüllen</div><div class="lalt">4000 ft</div></div></div><div class="legcard" style="--c:#4ade80"><div class="lnum">6</div><div class="lmain">
+      <div class="lft">Koppelpunkt → UBURU</div>
+      <div class="lvals"><span class="big">?</span><span>wird berechnet</span><span>–</span><span>–</span><span class="eta"></span></div>
+      <div class="lnav">HDG-Bug</div><div class="lalt">4000 ft</div></div></div><div class="legcard" style="--c:#f8fafc"><div class="lnum">7</div><div class="lmain">
+      <div class="lft">UBURU → BER Schwelle 24R</div>
+      <div class="lvals"><span class="big">244° mg</span><span>248,8° rw</span><span>11,9 NM</span><span>7:08</span><span class="eta"></span></div>
+      <div class="lnav">NAV2 109,90 IBNW · CRS 244° · APR</div><div class="lalt">Gleitpfad 3° von 4000 ft</div></div></div></div>
+  <div class="box"><b>UBURU</b> (Endanflugpunkt ILS 24R, 4000 ft): N 52°26'53,7"  E 13°49'30,7"<br><span class="note">52,44825 N / 13,82519 E · 12,1 DME IBNW · 11,9 NM bis Schwelle</span></div>
+  <div class="box"><b>Schwelle 24R:</b> N 52°22'35,5"  E 13°31'19,4" · Höhe 154 ft</div>
+</section>
+
+<section class="pane" id="check">
+  <h2>Checklisten <button id="ckReset" class="red" style="float:right;min-height:40px">Alles zurücksetzen</button></h2>
+  <p class="note">Antippen = abhaken. Fortschritt bleibt gespeichert. Ausgangslage: Flugzeug steht startbereit auf Piste 25 in Schönhagen.</p>
+
+  <details class="phase" open><summary>1 · Vor dem Start <span class="cnt"></span></summary>
+    <div class="sep">Flugzeug &amp; Motor</div>
+    <label class="ck"><input type="checkbox"><span>Gemisch (roter Hebel) <b>ganz vorn</b><i class="why">sonst gibt der Motor keine Leistung</i></span></label>
+    <label class="ck"><input type="checkbox"><span>Höhenmesser zeigt ca. <b>150 ft</b> (Platzhöhe EDAZ)</span></label>
+    <div class="sep">Funknavigation</div>
+    <label class="ck"><input type="checkbox"><span>NAV1 <b>115,15 MHz KLF</b> · Kennung hören <b class="mo">−·− ·−·· ··−·</b></span></label>
+    <label class="ck"><input type="checkbox"><span>NAV2 <b>109,90 MHz IBNW</b> (ILS 24R Nordbahn) · Kennung <b class="mo">·· −··· −· ·−−</b></span></label>
+    <label class="ck"><input type="checkbox"><span>CRS NAV1 auf <b>097°</b> vorwählen (für AZ108 → KLF)</span></label>
+    <label class="ck"><input type="checkbox"><span>PFD: BRG1 = NAV1 (KLF), BRG2 = NAV2 einschalten</span></label>
+    <label class="ck"><input type="checkbox"><span>X-Plane-Koordinatenanzeige an (Data Output → Lat/Lon → Show in Cockpit)</span></label>
+    <div class="sep">Autopilot-Vorwahl</div>
+    <label class="ck"><input type="checkbox"><span>Airspeed <b>74 KIAS</b></span></label>
+    <label class="ck"><input type="checkbox"><span>ALT <b>2000 ft</b> · VS <b>+750 ft/min</b></span></label>
+    <label class="ck"><input type="checkbox"><span>Heading-Bug <b>237°</b></span></label>
+    <div class="sep">Steuerung</div>
+    <label class="ck"><input type="checkbox"><span>Klappen <b>10°</b></span></label>
+    <label class="ck"><input type="checkbox"><span>Höhenruder funktionstüchtig? (ziehen / drücken)</span></label>
+    <label class="ck"><input type="checkbox"><span>Seitenruder funktionstüchtig? (Pedale)</span></label>
+    <label class="ck"><input type="checkbox"><span>Querruder funktionstüchtig? (drehen)</span></label>
+    <label class="ck"><input type="checkbox"><span>Trimmung auf <b>TO</b> (Trimmwippe linker Griff)</span></label>
+    <label class="ck"><input type="checkbox"><span><b>Stoppuhr</b> (oben rechts) beim Losrollen starten → Flugmodus führt dich durch die Strecke</span></label>
+    <label class="ck"><input type="checkbox"><span>Parkbremse lösen</span></label>
+  </details>
+
+  <details class="phase"><summary>2 · Start &amp; Steigflug <span class="cnt"></span></summary>
+    <label class="ck"><input type="checkbox"><span>Vollgas, <b>Stoppuhr starten</b>, Richtung mit Seitenruder halten</span></label>
+    <label class="ck"><input type="checkbox"><span><b>55 kt</b> → Nase hoch</span></label>
+    <label class="ck"><input type="checkbox"><span>Steigen mit mindestens <b>75 kt</b></span></label>
+    <label class="ck"><input type="checkbox"><span><b>400 ft AGL</b> (≈ 550 ft auf dem Höhenmesser) → Klappen <b>0°</b></span></label>
+    <label class="ck"><input type="checkbox"><span><b>800 ft AGL</b> (≈ 950 ft) → <b>AP ON, HDG ON, VS ON</b> · Linkskurve von 251° auf <b>237°</b></span></label>
+    <label class="ck"><input type="checkbox"><span>ALT 2000 ft erfasst (grün) · Reiseflug <b>100 kt</b> (Gas anpassen)</span></label>
+  </details>
+
+  <details class="phase"><summary>3 · Strecke bis DB457 <span class="cnt"></span></summary>
+    <div class="sep">① EDAZ → AZ106 · 237° · an 1:38</div>
+    <label class="ck"><input type="checkbox"><span>AZ106 erreicht (ca. <b>1:38</b> ab Start) · Position mit X-Plane-Anzeige prüfen <i class="why">N 52°11'07,6" E 13°06'02,3"</i></span></label>
+    <div class="sep">② AZ106 → AZ108 · 173° · 6,31 NM · 3:47</div>
+    <label class="ck"><input type="checkbox"><span>HDG-Bug <b>173°</b> (Linkskurve)</span></label>
+    <label class="ck"><input type="checkbox"><span>AZ108 erreicht (ca. <b>5:25</b>) <i class="why">N 52°04'49,1" E 13°06'21,1"</i></span></label>
+    <div class="sep">③ AZ108 → KLF · 097° TO · 17,27 NM · 10:22</div>
+    <label class="ck"><input type="checkbox"><span>CDI auf <b>VOR1</b>, CRS <b>097°</b>, Anzeige <b>TO</b> · HDG-Bug 097° · <b>NAV</b> drücken</span></label>
+    <label class="ck"><input type="checkbox"><span>NAV weiß (armed) → grün (captured) prüfen</span></label>
+    <label class="ck"><input type="checkbox"><span>KLF-Überflug (ca. <b>15:47</b>): TO wechselt auf <b>FROM</b></span></label>
+    <div class="sep">④ KLF → DB457 · Radial 037° FROM · 43,31 NM · 25:59</div>
+    <label class="ck"><input type="checkbox"><span>CRS auf <b>037°</b> drehen, Anzeige <b>FROM</b>, HDG-Bug 037°</span></label>
+    <label class="ck"><input type="checkbox"><span>ALT <b>4000 ft</b> wählen, VS <b>+500</b> (Steigzeit ca. 4 min) <i class="why">UBURU muss mit 4000 ft angeflogen werden – früh steigen, dann ist es erledigt</i></span></label>
+    <label class="ck"><input type="checkbox"><span>DB457 bei <b>KLF-DME 43,3 NM</b> (ca. <b>41:46</b>) · Position prüfen <i class="why">N 52°33'09,6" E 14°21'31,1"</i></span></label>
+  </details>
+
+  <details class="phase"><summary>4 · Kursvorgabe &amp; Kreuzpeilung <span class="cnt"></span></summary>
+    <label class="ck"><input type="checkbox"><span>Steuerkurs &amp; Dauer von der Prüferin notieren → <b>Tab „Kursvorgabe“</b> eintragen</span></label>
+    <label class="ck"><input type="checkbox"><span>Bei DB457: HDG-Bug auf Vorgabe, AP auf <b>HDG</b> (NAV aus), <b>Stoppuhr neu starten</b></span></label>
+    <label class="ck"><input type="checkbox"><span>Koppelpunkt + neuen Kurs nach UBURU ausrechnen (Rechner)</span></label>
+    <label class="ck"><input type="checkbox"><span>Zeit um: <b>BRG1 (KLF)</b> und <b>2. Funkfeuer</b> (IBNW, BBI oder FWE – Umschalter im Tab „Kursvorgabe“) ablesen</span></label>
+    <label class="ck"><input type="checkbox"><span>Ablesewerte mit Sollwerten vergleichen (Rechner → „Kreuzpeilung auswerten“)</span></label>
+    <label class="ck"><input type="checkbox"><span>Position mit X-Plane-Anzeige vergleichen</span></label>
+    <label class="ck"><input type="checkbox"><span>HDG-Bug auf <b>neuen Kurs nach UBURU</b> · 4000 ft halten</span></label>
+    <label class="ck"><input type="checkbox"><span>Falls BBI oder FWE genutzt: NAV2 zurück auf <b>109,90 IBNW</b></span></label>
+  </details>
+
+  <details class="phase"><summary>5 · ILS-Anflug 24R (Nordbahn) <span class="cnt"></span></summary>
+    <label class="ck"><input type="checkbox"><span>ILS-Frequenz <b>109,90 MHz IBNW</b> prüfen/einstellen, Kennung hören</span></label>
+    <label class="ck"><input type="checkbox"><span>CRS NAV2 auf <b>244°</b> · CDI auf <b>LOC2</b> (grün)</span></label>
+    <label class="ck"><input type="checkbox"><span>Vor UBURU: <b>HDG Off, VS Off, Approach (APR) On</b> <i class="why">LOC/GS weiß = armed, grün = captured. Höhe 4000 ft muss stehen.</i></span></label>
+    <label class="ck"><input type="checkbox"><span>UBURU (12,1 DME IBNW): <b>GS captured</b> grün</span></label>
+    <label class="ck"><input type="checkbox"><span>Gas reduzieren → <b>90 kt</b></span></label>
+    <label class="ck"><input type="checkbox"><span><b>80 kt</b> → Klappen <b>10°</b></span></label>
+    <label class="ck"><input type="checkbox"><span><b>75 kt</b> → Klappen <b>20°</b></span></label>
+    <label class="ck"><input type="checkbox"><span><b>70–65 kt</b> → Klappen <b>30°</b> · Sinkrate ca. 400–500 ft/min</span></label>
+    <label class="ck"><input type="checkbox"><span>Gleitpfad-Kontrolle: 8 DME → 2700 ft · 4 DME → 1430 ft · 2 DME → 790 ft</span></label>
+    <label class="ck"><input type="checkbox"><span><b>200 ft über Schwelle</b> = ca. <b>350 ft</b> auf dem Höhenmesser → <b>Autopilot OFF</b> (roter Knopf rechter Griff)</span></label>
+  </details>
+
+  <details class="phase"><summary>6 · Landung <span class="cnt"></span></summary>
+    <label class="ck"><input type="checkbox"><span>Abfangen, Gas ganz raus und landen</span></label>
+    <label class="ck"><input type="checkbox"><span>Bremsen (roter Knopf Rückseite linker Griff)</span></label>
+    <label class="ck"><input type="checkbox"><span>Parkbremse setzen</span></label>
+  </details>
+
+  <h3>Gleitpfad 3° · Karte AD 2 EDDB 4-2-16 <span class="note">(Grafik unter der Karte)</span></h3>
+  <table><tr><th>DME IBNW</th><td>12,1</td><td>10</td><td>8</td><td>6</td><td>4</td><td>2</td><td>1</td></tr>
+  <tr><th>Höhe ft</th><td>4000</td><td>3340</td><td>2700</td><td>2060</td><td>1430</td><td>790</td><td>470</td></tr></table>
+  <p class="note">Sinkrate 3°: 80 kt → 420 ft/min · 100 kt → 530 ft/min. UBURU → Schwelle: 7:09 bei 100 kt, 8:56 bei 80 kt.</p>
+</section>
+
+<section class="pane" id="calc">
+  <h2>Kursvorgabe ab DB457</h2>
+  <p class="note">Trage ein, was die Prüferin sagt. Alles rechnet sofort mit (Formeln aus dem Rechenskript). <noscript><b class="bad">Der Rechner braucht JavaScript – siehe Tab „Infos“.</b></noscript></p>
+  <div class="box">
+    <div class="inrow"><label>1. Funkfeuer</label><div class="seg"><button class="on" disabled style="opacity:1">KLF 115,15 MHz<small>NAV1 · BRG1 · fest</small></button></div></div>
+    <div class="inrow"><label>2. Funkfeuer</label><div class="seg" id="s2"><button data-v="IBNW">IBNW 109,90 MHz<small>ILS Nordbahn · NAV2</small></button><button data-v="BBI">BBI 114,10 MHz<small>VOR · NAV2</small></button><button data-v="FWE">FWE 113,30 MHz<small>VOR Fürstenwalde · NAV2</small></button></div></div>
+    <div class="inrow"><label>Ablesen als</label><div class="seg" id="m2"><button data-v="QDM">Peilung<small>BRG2 / QDM</small></button><button data-v="DME">Entfernung<small>DME</small></button></div></div>
+  </div>
+  <div class="box">
+    <div class="inrow"><label>Steuerkurs mg</label><button data-d="hdg:-10">−10</button><button data-d="hdg:-1">−1</button><input id="hdg" inputmode="numeric" value=""><button data-d="hdg:1">+1</button><button data-d="hdg:10">+10</button></div>
+    <div class="inrow"><label>Dauer</label><input id="tmin" inputmode="numeric" value="" placeholder="min" style="width:80px"><span>min</span><input id="tsec" inputmode="numeric" value="" placeholder="s" style="width:80px"><span>s</span><button data-d="tmin:-1">−1</button><button data-d="tmin:1">+1</button></div>
+    <div class="inrow"><label>Speed GS</label><input id="gs" inputmode="numeric" value="100" style="width:90px"><span>kt</span></div>
+    <details><summary class="note" style="padding:8px 0">Startpunkt ändern (Standard: DB457)</summary>
+      <div class="inrow"><label>Breite N</label><input id="slat" inputmode="decimal" style="width:170px" placeholder="52.55267"></div>
+      <div class="inrow"><label>Länge E</label><input id="slon" inputmode="decimal" style="width:170px" placeholder="14.35864"></div>
+      <p class="note">Leer lassen = DB457. Dezimalgrad wie in der X-Plane-Anzeige.</p>
+    </details>
+  </div>
+  <div id="calcOut" class="res"></div>
+
+  <h3>Kreuzpeilung auswerten</h3>
+  <p class="note">Abgelesene Werte eintragen → Position aus den Standlinien und Abstand zum Koppelpunkt.</p>
+  <div class="box">
+    <div class="inrow"><label>KLF 115,15 BRG1</label><input id="q1" inputmode="numeric" placeholder="QDM"><span>° (Nadel zeigt zur Station)</span></div>
+    <div class="inrow"><label>2. Standlinie</label><span class="note">aus dem Umschalter oben: <b id="s2txt"></b></span></div>
+    <div class="inrow"><label id="q2l">Wert</label><input id="q2" inputmode="decimal" placeholder="° / NM"></div>
+  </div>
+  <div id="fixOut" class="res"></div>
+
+  <h3>Position laut X-Plane-Anzeige</h3>
+  <div class="box">
+    <div class="inrow"><label>Breite N</label><input id="xlat" inputmode="decimal" style="width:170px" placeholder="52.xxxxx"></div>
+    <div class="inrow"><label>Länge E</label><input id="xlon" inputmode="decimal" style="width:170px" placeholder="13.xxxxx"></div>
+  </div>
+  <div id="xOut" class="res"></div>
+</section>
+
+<section class="pane" id="proof">
+  <h2>Rechenweg &amp; Prüfung deiner Werte</h2>
+  <div class="box"><b>Ergebnis:</b> Alle deine Kurse, Strecken und Zeiten stimmen. Kleinigkeiten: AZ108 → KLF ergibt gerundet <b>10:22</b> statt 10:21 (17,27 NM ÷ 100 kt = 10 min 21,7 s – beides liegt weit in der Toleranz ±30 s). Für Strecke 1 fehlte die Entfernung: <b>2,71 NM</b> ab Startbeginn (2,13 NM ab Pistenende).</div>
+  <p class="note">Formeln aus dem Rechenskript (Gl. 2.1–2.4): ΔN = 60·(φ₂−φ₁), ΔE = 60·cos φm·(λ₂−λ₁), Kurs rw = atan2(ΔE, ΔN), Kurs mg = rw − 5°, t = 60·s / 100. Gegenprobe mit exakter Großkreisrechnung: Abweichung höchstens 0,3° und 0,03 NM.</p>
+  <div class="proof"><h4>1. EDAZ Piste 25 → AZ106</h4><pre>φ₁ = 52,20500°  λ₁ = 13,16710°
+φ₂ = 52,18544°  λ₂ = 13,10064°
+φm = (φ₁+φ₂)/2 = 52,19522°
+ΔN = 60·(φ₂−φ₁)        = -1,173 NM
+ΔE = 60·cos φm·(λ₂−λ₁) = -2,444 NM
+s  = √(ΔN²+ΔE²)        = 2,71 NM
+K rw = atan2(ΔE, ΔN)   = 244,4°
+K mg = K rw − 5°       = 239,4°  →  239°
+t  = 60·s / 100 kt     = 1,627 min = 1:38</pre><table class="cmp"><tr><th></th><th>Kurs mg</th><th>Kurs rw</th><th>Strecke</th><th>Zeit</th></tr>
+        <tr><td>Deine Werte</td><td>237°</td><td>–</td><td>–</td><td>1:37</td></tr>
+        <tr><td>Nachgerechnet</td><td>237° (Karte)</td><td>241,5°</td><td>2,71 NM</td><td>1:38</td></tr></table><p class="note">Warum 237° und nicht 239°? Direkt ab Startbeginn wären es 239° mg, ab Pistenende 236° mg. Du hebst aber auf Pistenkurs ab und drehst dann ein – die SID-Karte BOLBO 2A gibt dafür 237° mg (241,5° rw) vor. Deine 237° stimmen also. Zeit: 2,711 NM ÷ 100 kt = 97,6 s = 1:38 (deine 1:37 sind abgerundet). Über die Piste und dann eindrehen sind es 2,73 NM – ebenfalls 1:38. Real steigst du aber mit 75 kt: dann dauert es 2:10. Der Flugmodus rechnet deshalb Strecke 1 mit 75 kt, damit die Warnung nicht zu früh kommt.</p></div><div class="proof"><h4>2. AZ106 → AZ108</h4><pre>φ₁ = 52,18544°  λ₁ = 13,10064°
+φ₂ = 52,08031°  λ₂ = 13,10586°
+φm = (φ₁+φ₂)/2 = 52,13287°
+ΔN = 60·(φ₂−φ₁)        = -6,308 NM
+ΔE = 60·cos φm·(λ₂−λ₁) = 0,192 NM
+s  = √(ΔN²+ΔE²)        = 6,31 NM
+K rw = atan2(ΔE, ΔN)   = 178,3°
+K mg = K rw − 5°       = 173,3°  →  173°
+t  = 60·s / 100 kt     = 3,787 min = 3:47</pre><table class="cmp"><tr><th></th><th>Kurs mg</th><th>Kurs rw</th><th>Strecke</th><th>Zeit</th></tr>
+        <tr><td>Deine Werte</td><td>173°</td><td>–</td><td>6,31 NM</td><td>3:47</td></tr>
+        <tr><td>Nachgerechnet</td><td>173°</td><td>178,3°</td><td>6,31 NM</td><td>3:47</td></tr></table></div><div class="proof"><h4>3. AZ108 → KLF</h4><pre>φ₁ = 52,08031°  λ₁ = 13,10586°
+φ₂ = 52,01947°  λ₂ = 13,56335°
+φm = (φ₁+φ₂)/2 = 52,04989°
+ΔN = 60·(φ₂−φ₁)        = -3,650 NM
+ΔE = 60·cos φm·(λ₂−λ₁) = 16,881 NM
+s  = √(ΔN²+ΔE²)        = 17,27 NM
+K rw = atan2(ΔE, ΔN)   = 102,2°
+K mg = K rw − 5°       = 97,2°  →  097°
+t  = 60·s / 100 kt     = 10,362 min = 10:22</pre><table class="cmp"><tr><th></th><th>Kurs mg</th><th>Kurs rw</th><th>Strecke</th><th>Zeit</th></tr>
+        <tr><td>Deine Werte</td><td>97°</td><td>–</td><td>17,27 NM</td><td>10:21</td></tr>
+        <tr><td>Nachgerechnet</td><td>097°</td><td>102,2°</td><td>17,27 NM</td><td>10:22</td></tr></table></div><div class="proof"><h4>4. KLF → DB457</h4><pre>φ₁ = 52,01947°  λ₁ = 13,56335°
+φ₂ = 52,55268°  λ₂ = 14,35864°
+φm = (φ₁+φ₂)/2 = 52,28607°
+ΔN = 60·(φ₂−φ₁)        = 31,992 NM
+ΔE = 60·cos φm·(λ₂−λ₁) = 29,190 NM
+s  = √(ΔN²+ΔE²)        = 43,31 NM
+K rw = atan2(ΔE, ΔN)   = 42,4°
+K mg = K rw − 5°       = 37,4°  →  037°
+t  = 60·s / 100 kt     = 25,984 min = 25:59</pre><table class="cmp"><tr><th></th><th>Kurs mg</th><th>Kurs rw</th><th>Strecke</th><th>Zeit</th></tr>
+        <tr><td>Deine Werte</td><td>37°</td><td>–</td><td>43,31 NM</td><td>25:59</td></tr>
+        <tr><td>Nachgerechnet</td><td>037°</td><td>42,4°</td><td>43,31 NM</td><td>25:59</td></tr></table></div><div class="proof"><h4>7. UBURU → BER Schwelle 24R</h4><pre>φ₁ = 52,44825°  λ₁ = 13,82519°
+φ₂ = 52,37652°  λ₂ = 13,52204°
+φm = (φ₁+φ₂)/2 = 52,41238°
+ΔN = 60·(φ₂−φ₁)        = -4,303 NM
+ΔE = 60·cos φm·(λ₂−λ₁) = -11,095 NM
+s  = √(ΔN²+ΔE²)        = 11,90 NM
+K rw = atan2(ΔE, ΔN)   = 248,8°
+K mg = K rw − 5°       = 243,8°  →  244°
+t  = 60·s / 100 kt     = 7,140 min = 7:08</pre></div>
+  <h3>Woher kommt UBURU?</h3>
+  <div class="box">
+  <p>UBURU steht in keiner öffentlichen Tabelle mit Koordinaten. Ich habe es aus der DFS-Karte <b>AD 2 EDDB 4-2-16</b> hergeleitet:</p>
+  <pre>Pistenende 24R/25R (SkyVector):   N 52°22,65'  E 13°31,57'
+Schwelle 300 m versetzt (AIP):     + 0,16 NM auf 248,8° rw
+  → Schwelle 24R                   N 52°22'35,5"  E 13°31'19,4"
+Karte: „UBURU – RW24R 11,9 NM“, Endanflug 244° mg (248,8° rw)
+  → UBURU = Schwelle + 11,9 NM auf 068,8° rw
+  → UBURU                          N 52°26'53,7"  E 13°49'30,7"</pre>
+  <p><b>Probe der Methode:</b> Für XANIM (nur Probe – wird nicht angeflogen) nennt die DFS-Karte offizielle Koordinaten. Gleiche Rechnung XANIM → Pistenende 25L ergibt <b>248,9° rw</b> (Karte: 248,8°) und <b>8,76 NM</b> – die Methode stimmt. Die Pistenenden-Koordinaten von SkyVector für 25L sind identisch mit dem Übungsblatt der Hochschule (52°21'31" / 13°31'23").</p>
+  <p class="note">Genauigkeit UBURU: ca. ±0,1 NM. Kontrolle im Flug: UBURU = <b>12,1 DME IBNW</b> auf dem Localizer 244°.</p>
+  </div>
+</section>
+
+<section class="pane" id="infos">
+  <h2>Infos &amp; Frequenzen</h2>
+  <table>
+    <tr><th>Station</th><th>Frequenz</th><th>Kennung</th><th>Wofür</th></tr>
+    <tr><td>KLF Klasdorf DVOR</td><td class="n">115,15</td><td class="mo">−·− ·−·· ··−·</td><td>NAV1 · Strecke 3+4, Kreuzpeilung</td></tr>
+    <tr><td>IBNW ILS/DME 24R</td><td class="n">109,90</td><td class="mo">·· −··· −· ·−−</td><td>NAV2 · Kreuzpeilung, Landung</td></tr>
+    <tr><td>BBI VOR</td><td class="n">114,10</td><td class="mo">−··· −··· ··</td><td>Alternative Kreuzpeilung</td></tr>
+    <tr><td>FWE Fürstenwalde VOR/DME</td><td class="n">113,30</td><td class="mo">··−· ·−− ·</td><td>Alternative Kreuzpeilung</td></tr>
+  </table>
+  <h3>Wichtige Begriffe</h3>
+  <table>
+    <tr><td><b>mg / rw</b></td><td>missweisend (Kompass, einstellen!) / rechtweisend (Karte). mg = rw − 5°</td></tr>
+    <tr><td><b>QDM</b></td><td>Kurs zur Station – das zeigt die BRG-Nadel</td></tr>
+    <tr><td><b>Radial (FROM)</b></td><td>QDM + 180° – auf welchem Strahl du von der Station aus stehst</td></tr>
+    <tr><td><b>TO / FROM</b></td><td>CRS führt zur Station / von der Station weg</td></tr>
+    <tr><td><b>weiß / grün</b></td><td>AP-Modus vorgewählt (armed) / aktiv (captured)</td></tr>
+    <tr><td><b>Toleranzen</b></td><td>Kurs ±5°, Strecke ±0,5 NM, Zeit ±30 s, Höhe ±200 ft</td></tr>
+  </table>
+  <h3>X-Plane-Hinweis</h3>
+  <p class="note">Im Simulator-Datenstand heißt die Nordbahn noch <b>25R</b> (Endanflug 245°), real seit 2024 <b>24R</b> (244°). Frequenz 109,90 IBNW ist gleich – ±1° beim CRS ist egal.</p>
+  <h3>Öffnen auf dem iPad</h3>
+  <p class="note"><b>Online:</b> in Safari https://claude.ai/artifact/6Xcoog7CeuChtM7k152R3Y öffnen (öffentlicher Link). <b>Ohne Internet:</b> die HTML-Datei in einer App mit eingebautem Browser öffnen (z. B. „Documents“ von Readdle). Die Datei-Vorschau des iPads führt kein JavaScript aus – dort gehen Zoom, Stoppuhr und Rechner nicht.</p>
+  <h3>Quellen</h3>
+  <p class="note">DFS AIP: AD 2 EDDB 4-2-16 (ILS Z 24R, UBURU), 4-2-14 (KLF, XANIM), 3-1-24 (STAR NUKRO 1P, DB457), AD 2 EDAZ 5-7-1 (SID BOLBO 2A, AZ106/AZ108). TH Wildau: Übungsblatt 02, Rechenskript, Vergleich XANIM/UBURU, Inhalt Checkliste. Schwellen EDAZ: Flugplatz Schönhagen. Pistenenden BER: SkyVector.</p>
+</section>
+  </div>
+</main>
+<script>
+// Rechenkern + Darstellung. Formeln exakt wie im TH-Wildau-Rechenskript (ebene Naeherung, Missweisung 5° Ost).
+// Laeuft im Browser (globales NAV) und in Node (module.exports) – eine Quelle fuer Build, Seite und Tests.
+const NAV = (() => {
+  const VAR = 5, GS = 100, LOC_TRUE = 248.8, LOC_MAG = 244;
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+  const n360 = a => ((a % 360) + 360) % 360;
+  const dms = (d, m, s = 0) => d + m / 60 + s / 3600;
+
+  // ---------- Mathematik (Rechenskript Gl. 2.1–2.4, 4.1–4.6, 5.1–5.2) ----------
+  function leg(a, b, gs = GS) {
+    const m = (a.lat + b.lat) / 2;
+    const dN = 60 * (b.lat - a.lat), dE = 60 * Math.cos(rad(m)) * (b.lon - a.lon);
+    const s = Math.hypot(dN, dE), krw = n360(deg(Math.atan2(dE, dN)));
+    return { m, dN, dE, s, krw, kmg: n360(krw - VAR), t: 60 * s / gs };
+  }
+  function move(a, krw, s) {
+    const dN = s * Math.cos(rad(krw)), dE = s * Math.sin(rad(krw));
+    const lat = a.lat + dN / 60, m = (a.lat + lat) / 2;
+    return { lat, lon: a.lon + dE / (60 * Math.cos(rad(m))), dN, dE, m };
+  }
+  // Koppelnavigation: magnetischer Steuerkurs fuer tMin Minuten
+  function dead(start, hdgMag, tMin, gs = GS) {
+    const krw = n360(hdgMag + VAR), s = gs * tMin / 60;
+    return { krw, s, ...move(start, krw, s) };
+  }
+  // Was die Bearing-Nadel zeigt: QDM (Kurs zur Station, mg), FROM-Radial, Entfernung
+  function station(from, st) {
+    const l = leg(from, st);
+    return { qdm: l.kmg, radial: n360(l.kmg + 180), dist: l.s };
+  }
+  // lokale Ebene um Station s1 (x Ost, y Nord, NM)
+  const plane = (s1, s2) => { const c = Math.cos(rad((s1.lat + s2.lat) / 2)); return { c, x: 60 * c * (s2.lon - s1.lon), y: 60 * (s2.lat - s1.lat) }; };
+  const unit = qdm => { const t = rad(qdm + VAR); return [Math.sin(t), Math.cos(t)]; };
+  const back = (s1, c, x, y) => ({ lat: s1.lat + y / 60, lon: s1.lon + x / (60 * c) });
+  // Kreuzpeilung aus zwei QDM: Flugzeug A = S1 - r1*u1 = S2 - r2*u2
+  function intersect(s1, q1, s2, q2) {
+    const { c, x: x2, y: y2 } = plane(s1, s2), [ax, ay] = unit(q1), [bx, by] = unit(q2);
+    const det = -ax * by + bx * ay;
+    if (Math.abs(det) < 0.05) return null; // Standlinien fast parallel -> kein Schnittpunkt
+    const r1 = (x2 * by - bx * y2) / det, r2 = (-ax * y2 + ay * x2) / det;
+    return { ...back(s1, c, -r1 * ax, -r1 * ay), ok: r1 > 0 && r2 > 0, cut: Math.asin(Math.min(1, Math.abs(det))) * 180 / Math.PI };
+  }
+  // Standlinie (QDM zu s1) + DME-Kreis um s2: Loesung naechst an 'near'
+  function lineDme(s1, q1, s2, dist, near) {
+    const { c, x: x2, y: y2 } = plane(s1, s2), [ax, ay] = unit(q1);
+    // A = -r*u ; |A - S2|^2 = d^2  ->  r^2 + 2r(u·S2) + |S2|^2 - d^2 = 0
+    const p = ax * x2 + ay * y2, q = x2 * x2 + y2 * y2 - dist * dist;
+    let D = p * p - q;
+    if (D < 0) { if (Math.sqrt(dist * dist - D) - dist > 1) return null; D = 0; } // knapp verfehlt (Ablesefehler <1 NM) -> naechster Punkt
+    const pts = [-p + Math.sqrt(D), -p - Math.sqrt(D)].filter(r => r > 0).map(r => back(s1, c, -r * ax, -r * ay));
+    if (!pts.length) return null;
+    pts.sort((u, v) => leg(u, near).s - leg(v, near).s);
+    return { ...pts[0], ok: true };
+  }
+  const turn = (from, to) => { const d = n360(to - from); return d <= 180 ? { dir: 'rechts', angle: d } : { dir: 'links', angle: 360 - d }; };
+
+  // ---------- Formatierung (deutsch) ----------
+  const fx = (x, n) => x.toFixed(n).replace('.', ',');
+  const hdg3 = x => String(Math.round(n360(x)) || 360).padStart(3, '0') + '°';
+  const mmss = t => { const S = Math.round(t * 60); return Math.floor(S / 60) + ':' + String(S % 60).padStart(2, '0'); };
+  const dmsStr = (v, h) => {
+    let d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 600) / 10;
+    if (s >= 60) { s = 0; m++; } if (m >= 60) { m = 0; d++; }
+    return `${h} ${d}°${String(m).padStart(2, '0')}'${fx(s, 1).padStart(4, '0')}"`;
+  };
+  const pos = p => dmsStr(p.lat, 'N') + '  ' + dmsStr(p.lon, 'E');
+  const dec = p => fx(p.lat, 5) + ' N / ' + fx(p.lon, 5) + ' E';
+
+  // ---------- Punkte ----------
+  const P = {
+    THR25: { name: 'EDAZ Piste 25', type: 'apt', lat: dms(52, 12, 17.99), lon: dms(13, 10, 1.55), src: 'Schwelle 25, Flugplatz Schönhagen (Betreiberdaten)' },
+    THR07: { name: 'EDAZ Pistenende (Schwelle 07)', type: 'none', lat: dms(52, 12, 9.24), lon: dms(13, 9, 5.31), src: 'Schwelle 07, Flugplatz Schönhagen' },
+    AZ106: { name: 'AZ106', type: 'fix', lat: dms(52, 11, 7.6), lon: dms(13, 6, 2.3), src: 'Vorgabe; mit SID-Karte EDAZ 5-7-1 abgeglichen' },
+    AZ108: { name: 'AZ108', type: 'fix', lat: dms(52, 4, 49.1), lon: dms(13, 6, 21.1), src: 'Vorgabe; mit SID-Karte EDAZ 5-7-1 abgeglichen' },
+    KLF: { name: 'KLF', type: 'vor', freq: '115,15', morse: '−·−  ·−··  ··−·', lat: dms(52, 1, 10.11), lon: dms(13, 33, 48.07), src: 'DVOR Klasdorf, AIP AD 2 EDDB 4-2-14' },
+    DB457: { name: 'DB457', type: 'fix', lat: dms(52, 33, 9.63), lon: dms(14, 21, 31.11), src: 'AIP STAR NUKRO 1P (AD 2 EDDB 3-1-24)' },
+    FWE: { name: 'FWE', type: 'vor', freq: '113,30', morse: '··−·  ·−−  ·', lat: dms(52, 24, 40.79), lon: dms(14, 7, 50.12), src: 'VOR/DME Fürstenwalde, Vorgabe 52°24\'40,79" N 14°07\'50,12" E (passt zu Übungsblatt 52°24,7\' / 014°07,8\')' },
+    BBI: { name: 'BBI', type: 'vor', freq: '114,10', morse: '−···  −···  ··', lat: 52.34194, lon: 13.45417, src: 'VOR BBI, Übungsblatt 02 / Rechenskript' },
+    XANIM: { name: 'XANIM', type: 'none', lat: dms(52, 24, 39.86), lon: dms(13, 44, 47.05), src: 'AIP AD 2 EDDB 4-2-14 (nur Kontrolle)' },
+    E25R: { type: 'none', lat: 52 + 22.65 / 60, lon: 13 + 31.57 / 60, src: 'Pistenende 25R/24R (SkyVector)' },
+    E07L: { type: 'none', lat: 52 + 22.06 / 60, lon: 13 + 29.10 / 60 },
+    E25L: { type: 'none', lat: 52 + 21.51 / 60, lon: 13 + 31.39 / 60, src: 'Pistenende 25L/24L (SkyVector = Übungsblatt)' },
+    E07R: { type: 'none', lat: 52 + 20.73 / 60, lon: 13 + 28.11 / 60 },
+  };
+  // Schwelle 24R ist 300 m versetzt (AIP/OurAirports); UBURU liegt 11,9 NM davor auf der Anfluggrundlinie (Karte 4-2-16)
+  P.THR24R = { name: 'BER Schwelle 24R', type: 'apt', ...move(P.E25R, LOC_TRUE, 300 / 1852), src: 'Pistenende 25R + 300 m versetzte Schwelle' };
+  P.UBURU = { name: 'UBURU', type: 'fap', ...move(P.THR24R, LOC_TRUE - 180, 11.9), src: 'hergeleitet: Schwelle 24R + 11,9 NM auf 068,8° rw (Karte AD 2 EDDB 4-2-16)' };
+  P.IBNW = { name: 'IBNW', type: 'ils', freq: '109,90', morse: '··  −···  −·  ·−−', ...move(P.THR24R, LOC_TRUE, 0.2), src: 'ILS/DME 24R; DME 0,2 NM hinter der Schwelle (Karte: DME 1 = THR 0,8)' };
+
+  // ---------- Route ----------
+  const LEGS = [
+    { id: 1, a: 'THR25', b: 'AZ106', hdg: 237, krw: 241.5, off: [0, -2.4], color: '#fbbf24', nav: 'HDG-Bug 237°', alt: 'Steigen auf 2000 ft (VS +750)', note: 'Warum 237° und nicht 239°? Direkt ab Startbeginn wären es 239° mg, ab Pistenende 236° mg. Du hebst aber auf Pistenkurs ab und drehst dann ein – die SID-Karte BOLBO 2A gibt dafür 237° mg (241,5° rw) vor. Deine 237° stimmen also. Zeit: 2,711 NM ÷ 100 kt = 97,6 s = 1:38 (deine 1:37 sind abgerundet). Über die Piste und dann eindrehen sind es 2,73 NM – ebenfalls 1:38. Real steigst du aber mit 75 kt: dann dauert es 2:10. Der Flugmodus rechnet deshalb Strecke 1 mit 75 kt, damit die Warnung nicht zu früh kommt.', user: { hdg: '237°', s: '–', t: '1:37' } },
+    { id: 2, a: 'AZ106', b: 'AZ108', color: '#fb7185', nav: 'HDG-Bug {H}', alt: '2000 ft', user: { hdg: '173°', s: '6,31 NM', t: '3:47' } },
+    { id: 3, a: 'AZ108', b: 'KLF', color: '#e879f9', nav: 'NAV1 115,15 KLF · CRS {H} TO · CDI VOR1', alt: '2000 ft', user: { hdg: '97°', s: '17,27 NM', t: '10:21' } },
+    { id: 4, a: 'KLF', b: 'DB457', color: '#22d3ee', nav: 'NAV1 KLF · CRS {H} FROM · DB457 bei DME {S}', alt: 'nach KLF auf 4000 ft (VS +500)', user: { hdg: '37°', s: '43,31 NM', t: '25:59' } },
+  ];
+  LEGS.forEach(L => {
+    L.calc = leg(P[L.a], P[L.b]);
+    L.hdg = L.hdg || Math.round(L.calc.kmg);
+    L.nav = L.nav.replace('{H}', hdg3(L.hdg)).replace('{S}', fx(L.calc.s, 1));
+  });
+  const RWY_EDAZ = n360(leg(P.THR25, P.THR07).kmg); // Startrichtung Piste 25
+  let acc = 0; const ETA = { THR25: 0 };
+  LEGS.forEach(L => { acc += L.calc.t; ETA[L.b] = acc; });
+  const FINAL = { ...leg(P.UBURU, P.THR24R), hdg: LOC_MAG };
+
+  // komplette Planung fuer eine Kursvorgabe (oder ohne -> null)
+  function plan(v) {
+    if (!v || !(v.t > 0)) return null;
+    const start = v.start || P.DB457, gs = v.gs || GS;
+    const K = dead(start, v.hdg, v.t, gs);
+    const toU = leg(K, P.UBURU, gs);
+    const after = turn(v.hdg, toU.kmg);
+    const intercept = turn(toU.kmg, LOC_MAG);
+    const st = { KLF: station(K, P.KLF), IBNW: station(K, P.IBNW), BBI: station(K, P.BBI), FWE: station(K, P.FWE) };
+    return { v: { ...v, gs }, start, K, toU, after, intercept, st, turnIn: turn(LEGS[3].hdg, v.hdg), total: ETA.DB457 + v.t + toU.t + FINAL.t };
+  }
+
+  // ---------- Darstellung: Karte (SVG, Einheit = 1 NM) ----------
+  const C0 = Math.cos(rad(52.25));
+  const X = lon => (lon - 13.6) * 60 * C0, Y = lat => -(lat - 52.25) * 60;
+  const xy = p => `${X(p.lon).toFixed(2)},${Y(p.lat).toFixed(2)}`;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const VIEW = '-25 -24 61 42';
+  const label = (p, text, dx, dy, cls = 'lbl') => `<g transform="translate(${X(p.lon).toFixed(2)},${Y(p.lat).toFixed(2)})"><text class="${cls} s" x="${dx}" y="${dy}">${esc(text)}</text></g>`;
+  function legLine(a, b, color, text, dashed, num, off = [0, 0]) {
+    const mx = (X(a.lon) + X(b.lon)) / 2 + off[0], my = (Y(a.lat) + Y(b.lat)) / 2 + off[1];
+    return `<line x1="${X(a.lon)}" y1="${Y(a.lat)}" x2="${X(b.lon)}" y2="${Y(b.lat)}" stroke="${color}" class="leg${dashed ? ' dash' : ''}" data-leg="${num}"/>` +
+      `<g class="tag" data-leg="${num}" transform="translate(${mx.toFixed(2)},${my.toFixed(2)})"><g class="s"><circle r="1.05" fill="${color}"/><text class="num" y="0.42">${num}</text>` +
+      `<text class="lbl" x="1.5" y="0.45" fill="${color}">${esc(text)}</text></g></g>`;
+  }
+  function marker(id, p) {
+    const x = X(p.lon), y = Y(p.lat);
+    const shape = {
+      fix: `<path d="M0,-0.9 L0.8,0.6 L-0.8,0.6Z" class="mk"/>`,
+      fap: `<path d="M0,-1 L1,0 L0,1 L-1,0Z" class="mk fap"/>`,
+      vor: `<path d="M-0.5,-0.87 L0.5,-0.87 L1,0 L0.5,0.87 L-0.5,0.87 L-1,0Z" class="mk vor"/><circle r="0.18" fill="#7dd3fc"/>`,
+      ils: `<circle r="0.4" class="mk ils"/>`,
+      apt: `<circle r="0.55" class="mk apt"/>`,
+      kop: `<circle r="0.9" class="mk kop"/><circle r="0.25" fill="#a78bfa"/>`,
+      fixx: `<path d="M-0.8,-0.8 L0.8,0.8 M0.8,-0.8 L-0.8,0.8" class="mk fixx"/>`,
+    }[p.type] || '';
+    return `<g class="pt" data-id="${id}" transform="translate(${x.toFixed(2)},${y.toFixed(2)})"><g class="s"><circle r="2.2" class="hit"/>${shape}</g></g>`;
+  }
+  function renderMap(pl) {
+    let g = '';
+    for (let la = 52; la <= 52.67; la += 1 / 6) { const yv = Y(la); g += `<line x1="-26" x2="37" y1="${yv}" y2="${yv}" class="grid"/><text class="glbl" x="-24.6" y="${yv - 0.3}">${Math.floor(la)}°${String(Math.round((la % 1) * 60)).padStart(2, '0')}'N</text>`; }
+    for (let lo = 13; lo <= 14.51; lo += 1 / 6) { const xv = X(lo); g += `<line y1="-25" y2="19" x1="${xv}" x2="${xv}" class="grid"/><text class="glbl" x="${xv + 0.3}" y="17.4">${Math.floor(lo + 1e-9)}°${String(Math.round(((lo + 1e-9) % 1) * 60) % 60).padStart(2, '0')}'</text>`; }
+    // Pisten + Landekurs-Fahne (Anfluggrundlinie 24R)
+    const rw = (a, b) => `<line x1="${X(a.lon)}" y1="${Y(a.lat)}" x2="${X(b.lon)}" y2="${Y(b.lat)}" class="rwy"/>`;
+    const T = P.THR24R;
+    const f1 = move(T, 68.8 + 3, 12.5), f2 = move(T, 68.8 - 3, 12.5);
+    g += `<path d="M${xy(T)} L${xy(f1)} L${xy(f2)}Z" class="feather"/>`;
+    g += rw(P.THR25, P.THR07) + rw(P.E25R, P.E07L) + rw(P.E25L, P.E07R);
+    LEGS.forEach(L => { g += legLine(P[L.a], P[L.b], L.color, `${hdg3(L.hdg)} · ${mmss(L.calc.t)}`, false, L.id, L.off); });
+    if (pl) {
+      g += legLine(pl.start, pl.K, '#a78bfa', `${hdg3(pl.v.hdg)} · ${mmss(pl.v.t)}`, false, 5);
+      g += legLine(pl.K, P.UBURU, '#4ade80', `${hdg3(pl.toU.kmg)} · ${mmss(pl.toU.t)}`, false, 6);
+      if (pl.fix) g += `<line x1="${X(P.KLF.lon)}" y1="${Y(P.KLF.lat)}" x2="${X(pl.fix.lon)}" y2="${Y(pl.fix.lat)}" class="brg"/>`;
+    } else {
+      g += legLine(P.DB457, P.UBURU, '#a78bfa', 'Kursvorgabe ?', true, '?');
+    }
+    g += legLine(P.UBURU, P.THR24R, '#f8fafc', `ILS ${hdg3(LOC_MAG)} · ${mmss(FINAL.t)}`, false, 7);
+    const pts = ['THR25', 'AZ106', 'AZ108', 'KLF', 'DB457', 'BBI', 'FWE', 'IBNW', 'UBURU', 'THR24R'];
+    pts.forEach(id => { g += marker(id, P[id]); });
+    if (pl) { g += marker('KOPPEL', { ...pl.K, type: 'kop' }); if (pl.fix) g += marker('FIX', { ...pl.fix, type: 'fixx' }); }
+    g += label(P.THR25, 'EDAZ 25', 1.2, 1.9) + label(P.AZ106, 'AZ106', -5.2, -0.8) + label(P.AZ108, 'AZ108', -5.2, 0.5) +
+      label(P.KLF, 'KLF 115,15', 1.3, 1.8) + label(P.DB457, 'DB457', -2, -1.6) + label(P.BBI, 'BBI 114,10', -6.6, 2) + label(P.FWE, 'FWE 113,30', 1.3, 1.8) +
+      label(P.IBNW, 'IBNW 109,90', -7.6, -1) + label(P.UBURU, 'UBURU 4000 ft', -3, -1.6) + label(P.THR24R, 'BER 24R', -2.5, 2.3);
+    if (pl) g += label(pl.K, 'Koppelpunkt', 1.2, -1, 'lbl kopl');
+    return `<svg id="map" viewBox="${VIEW}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Karte der Flugroute">${g}</svg>`;
+  }
+
+  // ---------- Darstellung: Streckentabelle ----------
+  function legRow(n, from, to, color, hdg, krw, s, t, eta, nav, alt, extra = '') {
+    return `<div class="legcard" style="--c:${color}"><div class="lnum">${n}</div><div class="lmain">
+      <div class="lft">${from} → ${to}</div>
+      <div class="lvals"><span class="big">${hdg}</span><span>${krw}</span><span>${s}</span><span>${t}</span><span class="eta">${eta}</span></div>
+      <div class="lnav">${nav}</div><div class="lalt">${alt}</div>${extra}</div></div>`;
+  }
+  function renderLegs(pl) {
+    let h = '';
+    LEGS.forEach(L => {
+      const c = L.calc;
+      h += legRow(L.id, P[L.a].name, P[L.b].name, L.color, `${hdg3(L.hdg)} mg`, `${fx(L.krw || c.krw, 1)}° rw`, `${fx(c.s, 2)} NM`, mmss(c.t), `an ${mmss(ETA[L.b])}`, L.nav, L.alt);
+    });
+    if (pl) {
+      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', `${hdg3(pl.v.hdg)} mg`, `${fx(pl.K.krw, 1)}° rw`, `${fx(pl.K.s, 2)} NM`, mmss(pl.v.t), `an ${mmss(ETA.DB457 + pl.v.t)}`, 'HDG-Bug · Kursvorgabe Prüferin', '4000 ft');
+      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', `${hdg3(pl.toU.kmg)} mg`, `${fx(pl.toU.krw, 1)}° rw`, `${fx(pl.toU.s, 2)} NM`, mmss(pl.toU.t), `an ${mmss(ETA.DB457 + pl.v.t + pl.toU.t)}`, `HDG-Bug ${hdg3(pl.toU.kmg)} · Kurve ${pl.after.dir} ${Math.round(pl.after.angle)}°`, '4000 ft halten');
+    } else {
+      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', 'HDG ?', 'gibt Prüferin vor', '–', 'Zeit ?', '', '→ Tab „Kursvorgabe“ ausfüllen', '4000 ft');
+      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', '?', 'wird berechnet', '–', '–', '', 'HDG-Bug', '4000 ft');
+    }
+    const tot = pl ? `an ${mmss(pl.total)}` : '';
+    h += legRow(7, 'UBURU', 'BER Schwelle 24R', '#f8fafc', `${hdg3(LOC_MAG)} mg`, `${fx(LOC_TRUE, 1)}° rw`, `${fx(FINAL.s, 1)} NM`, mmss(FINAL.t), tot, 'NAV2 109,90 IBNW · CRS 244° · APR', 'Gleitpfad 3° von 4000 ft');
+    return h;
+  }
+
+  // ---------- Darstellung: Rechenweg (Beweis) ----------
+  function proofLeg(n, a, b, c, user) {
+    return `<div class="proof"><h4>${n}. ${esc(a.name)} → ${esc(b.name)}</h4><pre>φ₁ = ${fx(a.lat, 5)}°  λ₁ = ${fx(a.lon, 5)}°
+φ₂ = ${fx(b.lat, 5)}°  λ₂ = ${fx(b.lon, 5)}°
+φm = (φ₁+φ₂)/2 = ${fx(c.m, 5)}°
+ΔN = 60·(φ₂−φ₁)        = ${fx(c.dN, 3)} NM
+ΔE = 60·cos φm·(λ₂−λ₁) = ${fx(c.dE, 3)} NM
+s  = √(ΔN²+ΔE²)        = ${fx(c.s, 2)} NM
+K rw = atan2(ΔE, ΔN)   = ${fx(c.krw, 1)}°
+K mg = K rw − 5°       = ${fx(c.kmg, 1)}°  →  ${hdg3(c.kmg)}
+t  = 60·s / 100 kt     = ${fx(c.t, 3)} min = ${mmss(c.t)}</pre>${user || ''}</div>`;
+  }
+  function renderProof() {
+    let h = '';
+    LEGS.forEach(L => {
+      const c = L.calc;
+      const u = `<table class="cmp"><tr><th></th><th>Kurs mg</th><th>Kurs rw</th><th>Strecke</th><th>Zeit</th></tr>
+        <tr><td>Deine Werte</td><td>${L.user.hdg}</td><td>–</td><td>${L.user.s}</td><td>${L.user.t}</td></tr>
+        <tr><td>Nachgerechnet</td><td>${hdg3(L.hdg)}${L.id === 1 ? ' (Karte)' : ''}</td><td>${fx(L.krw || c.krw, 1)}°</td><td>${fx(c.s, 2)} NM</td><td>${mmss(c.t)}</td></tr></table>`;
+      h += proofLeg(L.id, P[L.a], P[L.b], c, u + (L.note ? `<p class="note">${L.note}</p>` : ''));
+    });
+    h += proofLeg(7, P.UBURU, P.THR24R, FINAL, '');
+    return h;
+  }
+
+  // ---------- Flugablauf fuer den Flugmodus (Stoppuhr) ----------
+  const ST2 = { IBNW: { id: 'IBNW', f: '109,90', txt: 'IBNW 109,90' }, BBI: { id: 'BBI', f: '114,10', txt: 'BBI 114,10' }, FWE: { id: 'FWE', f: '113,30', txt: 'FWE 113,30' } };
+  const tt = o => `${o.dir === 'rechts' ? 'Rechtskurve' : 'Linkskurve'} ${Math.round(o.angle)}°`;
+  const APP_GS = 80; // Endanflug wird langsamer: Karte 8:56 bei 80 kt
+  const CLIMB_GS = 75; // Strecke 1: Start aus dem Stand + Steigflug mit 75 kt (Checkliste) statt 100 kt
+  function flightSteps(pl, s2 = 'IBNW', mode = 'QDM') {
+    const L = LEGS, t = n => turn(L[n - 1].hdg, L[n].hdg), S2 = ST2[s2] || ST2.IBNW;
+    const steps = [
+      { n: 1, a: P.THR25, b: P.AZ106, dur: 60 * L[0].calc.s / CLIMB_GS, color: L[0].color, set: 'HDG-Bug 237°',
+        during: ['55 kt → Nase hoch', '400 ft AGL (≈ 550 ft) → Klappen 0°', '800 ft AGL (≈ 950 ft) → AP ON · HDG · VS', `Linkskurve von ${hdg3(RWY_EDAZ)} auf 237°`, '2000 ft → Reiseflug 100 kt'],
+        arrive: { name: 'AZ106', actions: [`HDG-Bug ${hdg3(L[1].hdg)} – ${tt(t(1))}`, 'CRS NAV1 auf 097° vorwählen'] } },
+      { n: 2, a: P.AZ106, b: P.AZ108, dur: L[1].calc.t, color: L[1].color, set: `HDG-Bug ${hdg3(L[1].hdg)}`,
+        during: ['2000 ft · 100 kt halten', 'CRS NAV1 097° schon vorwählen'],
+        arrive: { name: 'AZ108', actions: ['CDI auf VOR1 (NAV1 KLF 115,15)', `CRS ${hdg3(L[2].hdg)} · Anzeige TO`, `HDG-Bug ${hdg3(L[2].hdg)} – ${tt(t(2))}`, 'NAV drücken (weiß → grün)'] } },
+      { n: 3, a: P.AZ108, b: P.KLF, dur: L[2].calc.t, color: L[2].color, set: `NAV1 KLF · CRS ${hdg3(L[2].hdg)} TO`,
+        during: ['NAV grün (captured)?', '2000 ft halten', 'Über KLF springt TO → FROM'],
+        arrive: { name: 'KLF', actions: [`CRS ${hdg3(L[3].hdg)} · Anzeige FROM`, `HDG-Bug ${hdg3(L[3].hdg)} – ${tt(t(3))}`, 'ALT 4000 ft · VS +500'] } },
+      { n: 4, a: P.KLF, b: P.DB457, dur: L[3].calc.t, color: L[3].color, set: `Radial ${hdg3(L[3].hdg)} FROM`,
+        during: ['Steigen auf 4000 ft (≈ 4 min)', `DB457 bei KLF-DME ${fx(L[3].calc.s, 1)} NM`, `NAV2 für Kreuzpeilung: ${S2.txt}`],
+        arrive: { name: 'DB457', input: true, actions: ['Kursvorgabe der Prüferin eintragen', 'HDG-Bug auf Vorgabe · AP: NAV aus → HDG'] } },
+    ];
+    if (pl) {
+      const q = pl.st.KLF, z = pl.st[S2.id];
+      const second = mode === 'DME' ? `DME ${S2.id} ablesen (Soll ${fx(z.dist, 1)} NM)` : `BRG2 ${S2.id} ablesen (Soll QDM ${hdg3(z.qdm)})`;
+      steps.push(
+        { n: 5, a: pl.start, b: pl.K, dur: pl.v.t, color: '#a78bfa', set: `HDG-Bug ${hdg3(pl.v.hdg)} (Vorgabe)`,
+          during: [`Neuer Kurs nach UBURU: ${hdg3(pl.toU.kmg)}`, `NAV2 = ${S2.txt} · Kennung prüfen`, `Soll: KLF QDM ${hdg3(q.qdm)} · ${S2.id} ${mode === 'DME' ? 'DME ' + fx(z.dist, 1) + ' NM' : 'QDM ' + hdg3(z.qdm)}`, '4000 ft halten'],
+          arrive: { name: 'Koppelpunkt', actions: [`BRG1 KLF ablesen (Soll QDM ${hdg3(q.qdm)})`, second, `HDG-Bug ${hdg3(pl.toU.kmg)} – ${tt(pl.after)}`, 'Ablesewerte in „Kursvorgabe“ eintragen'] } },
+        { n: 6, a: pl.K, b: P.UBURU, dur: pl.toU.t, color: '#4ade80', set: `HDG-Bug ${hdg3(pl.toU.kmg)} → UBURU`,
+          during: ['4000 ft halten', S2.id === 'IBNW' ? 'NAV2 109,90 IBNW bleibt' : 'NAV2 zurück auf 109,90 IBNW!', 'CRS 244° · CDI auf LOC2'],
+          pre: [{ s: 120, text: 'HDG Off · VS Off · APR On' }, { s: 30, text: 'Gleich UBURU: LOC/GS grün?' }],
+          arrive: { name: 'UBURU', actions: ['LOC + GS grün (captured)?', 'Gas reduzieren → 90 kt', 'Klappen nach Geschwindigkeit'] } },
+        { n: 7, a: P.UBURU, b: P.THR24R, dur: 60 * FINAL.s / APP_GS, color: '#f8fafc', set: 'ILS 24R · APR · 244°',
+          during: ['80 kt → Klappen 10°', '75 kt → Klappen 20°', '70–65 kt → Klappen 30°', 'Sinkrate ≈ 420 ft/min'],
+          pre: [{ s: 45, text: '≈ 350 ft: AUTOPILOT AUS (roter Knopf rechts)' }],
+          arrive: { name: 'Schwelle 24R', last: true, actions: ['Abfangen · Gas raus · landen', 'Bremsen', 'Parkbremse setzen'] } });
+    }
+    steps.forEach(x => { x.hdg = leg(x.a, x.b).krw; x.pre = x.pre || [{ s: 30, text: `Gleich ${x.arrive.name}: ${x.arrive.actions[0]}` }]; });
+    return steps;
+  }
+
+  // ---------- Gleitpfad-Profil (SVG 600 x 190) ----------
+  const GP = { d0: 17, alt: d => 215 + 318.2 * d }; // Karte: 0,8 NM → 470 ft … 11,8 NM → 3970 ft
+  const gx = d => 40 + (GP.d0 - d) / GP.d0 * 520, gy = a => 160 - a / 4500 * 140;
+  function renderGlide() {
+    let g = '';
+    for (let a = 1000; a <= 4000; a += 1000) g += `<line x1="40" x2="575" y1="${gy(a)}" y2="${gy(a)}" class="gpgrid"/><text class="gpax y" x="34" y="${gy(a) + 4}">${a}</text>`;
+    const U = 11.9, top = gy(GP.alt(U));
+    const w = d => (d * 0.7 / 3) * 318.2; // Strahlbreite ±0,7°
+    g += `<path d="M${gx(0)},${gy(215)} L${gx(U + 1.2)},${gy(GP.alt(U + 1.2) + w(U + 1.2))} L${gx(U + 1.2)},${gy(GP.alt(U + 1.2) - w(U + 1.2))}Z" class="gpbeam"/>`;
+    g += `<line x1="${gx(GP.d0)}" x2="${gx(U)}" y1="${top}" y2="${top}" class="gplevel"/>`;
+    g += `<line x1="${gx(U)}" y1="${top}" x2="${gx(0)}" y2="${gy(215)}" class="gpline"/>`;
+    g += `<line x1="${gx(GP.d0)}" x2="${gx(-0.6)}" y1="${gy(154)}" y2="${gy(154)}" class="gpground"/><line x1="${gx(0)}" x2="${gx(-0.6)}" y1="${gy(154)}" y2="${gy(154)}" class="gprwy"/>`;
+    [[10, 3340], [8, 2700], [6, 2060], [4, 1430], [2, 790]].forEach(([dme, a]) => {
+      const x = gx(dme - 0.2); g += `<line x1="${x}" x2="${x}" y1="${gy(a)}" y2="${gy(154)}" class="gptick"/><circle cx="${x}" cy="${gy(a)}" r="3" class="gpdot"/>` +
+        `<text class="gpt" x="${x}" y="${gy(a) - 8}">${a}</text><text class="gpax" x="${x}" y="178" text-anchor="middle">${dme} DME</text>`;
+    });
+    const ap = (350 - 215) / 318.2;
+    g += `<circle cx="${gx(ap)}" cy="${gy(350)}" r="4" class="gpap"/><text class="gpt ap" x="${gx(ap) - 6}" y="${gy(350) - 10}" text-anchor="end">AP aus ≈ 350 ft</text>`;
+    g += `<path d="M${gx(U)},${top - 7} l7,7 l-7,7 l-7,-7Z" class="gpfap"/><text class="gpt fap" x="${gx(U)}" y="${top - 12}">UBURU 4000 ft · 12,1 DME</text>`;
+    g += `<text class="gpt" x="${gx(GP.d0) + 4}" y="${top - 8}" text-anchor="start">4000 ft halten</text>`;
+    g += `<text class="gpt big" x="${gx(4.5)}" y="${gy(3900)}">3° Gleitpfad · 318 ft pro NM</text>`;
+    g += `<text class="gpax" x="${gx(4.5)}" y="${gy(3900) + 17}" text-anchor="middle" style="font-size:12px">80 kt ≈ 420 ft/min · 100 kt ≈ 530 ft/min</text>`;
+    g += `<text class="gpax" x="${gx(0)}" y="178" text-anchor="middle">Schwelle</text>`;
+    g += `<g id="gpPlane" style="display:none"><circle r="7" class="gpplane"/><path d="M-5,0 L5,0 M2,-3 L5,0 L2,3" class="gparrow"/></g>`;
+    return `<svg id="glide" viewBox="0 0 600 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gleitpfad-Profil ILS 24R">${g}</svg>`;
+  }
+  const glidePos = (d, a) => ({ x: gx(Math.min(GP.d0, Math.max(-0.5, d))), y: gy(a) });
+
+  return { ST2, APP_GS, CLIMB_GS, flightSteps, renderGlide, glidePos, GP, X, Y, VAR, GS, LOC_TRUE, LOC_MAG, P, LEGS, ETA, FINAL, RWY_EDAZ, n360, leg, move, dead, station, intersect, lineDme, turn, plan, fx, hdg3, mmss, dmsStr, pos, dec, renderMap, renderLegs, renderProof, VIEW };
+})();
+if (typeof module === 'object') module.exports = NAV;
+
+// Bedienung im Browser: Tabs, Checklisten, Stoppuhr + Flugmodus, Rechner, Karte (Zoom/Pan/Antippen), Gleitpfad.
+(() => {
+  const N = NAV, $ = id => document.getElementById(id);
+  const store = { get: k => { try { return JSON.parse(localStorage.getItem('simflug:' + k)); } catch (e) { return null; } },
+                  set: (k, v) => { try { localStorage.setItem('simflug:' + k, JSON.stringify(v)); } catch (e) { /* privat-modus: nur ohne Speichern */ } } };
+  document.documentElement.classList.add('js');
+
+  // ---- Tabs ----
+  const tabs = [...document.querySelectorAll('nav a')];
+  function show() {
+    const id = (location.hash || '#route').slice(1);
+    document.querySelectorAll('section.pane').forEach(s => s.classList.toggle('on', s.id === id));
+    tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+    requestAnimationFrame(() => { $('panes').scrollTop = 0; document.querySelector('main').scrollTop = 0; window.scrollTo(0, 0); }); // Browser springt sonst zum Anker
+  }
+  window.addEventListener('hashchange', show); show();
+
+  // Sicherheitsabfrage ohne confirm() (im Claude-Rahmen gesperrt): zweimal tippen
+  function twice(btn, fn) {
+    let armed = null; const txt = btn.textContent;
+    btn.addEventListener('click', () => {
+      if (armed) { clearTimeout(armed); armed = null; btn.textContent = txt; fn(); return; }
+      btn.textContent = 'Sicher? Nochmal tippen'; armed = setTimeout(() => { armed = null; btn.textContent = txt; }, 3000);
+    });
+  }
+  // ---- Checklisten ----
+  const boxes = [...document.querySelectorAll('.ck input')];
+  const saved = store.get('ck2') || [];
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; });
+  function counts() {
+    document.querySelectorAll('.phase').forEach(ph => {
+      const all = ph.querySelectorAll('.ck input'), done = ph.querySelectorAll('.ck input:checked').length;
+      ph.querySelector('.cnt').textContent = `${done}/${all.length}`;
+      ph.classList.toggle('done', done === all.length);
+    });
+  }
+  boxes.forEach(b => b.addEventListener('change', () => {
+    store.set('ck2', boxes.map(x => x.checked)); counts();
+    const ph = b.closest('.phase');
+    if (ph.classList.contains('done')) { ph.open = false; const nx = ph.nextElementSibling; if (nx && nx.classList.contains('phase')) nx.open = true; }
+  }));
+  twice($('ckReset'), () => {
+    boxes.forEach(b => { b.checked = false; }); store.set('ck2', []); counts();
+    document.querySelectorAll('.phase').forEach((p, i) => { p.open = i === 0; });
+  });
+  counts();
+
+  // ---- Ton + Bildschirm wach halten ----
+  let audio = null, wake = null;
+  function beep(n) {
+    if (!audio) return;
+    for (let i = 0; i < n; i++) {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.22;
+      o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.start(t); o.stop(t + 0.2);
+    }
+  }
+  async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { /* nicht unterstuetzt */ } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && swStart) keepAwake(); });
+
+  // ---- Stoppuhr ----
+  let swStart = store.get('swStart'), swAcc = store.get('swAcc') || 0;
+  const swNow = () => swAcc + (swStart ? Date.now() - swStart : 0);
+  const clock = ms => { const s = Math.floor(Math.max(0, ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const swSave = () => { store.set('swStart', swStart); store.set('swAcc', swAcc); };
+  $('swBtn').addEventListener('click', () => {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { /* ohne Ton */ }
+    if (swStart) { swAcc = swNow(); swStart = null; } else { if (swNow() === 0) { resetFlight(); swStart = Date.now(); focusCurrent(); } else swStart = Date.now(); keepAwake(); }
+    swSave(); renderBar(); tick();
+  });
+  twice($('swRst'), () => {
+    swStart = null; swAcc = 0; swSave(); resetFlight(); tick();
+  });
+
+  // ---- Vollbild (iPad: Safari-Leisten weg). Als Home-Bildschirm-App ist es schon Vollbild -> Knopf ausblenden ----
+  const root = document.documentElement;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const fsHint = () => { $('info').innerHTML = `<button style="float:right;min-height:36px;min-width:36px;padding:0 10px" onclick="this.parentNode.classList.remove('show')">✕</button>
+      <b>Vollbild geht hier nicht</b><br>Tipp: In Safari <b>Teilen → „Zum Home-Bildschirm“</b>. Über das Symbol öffnet sich die Seite ohne Safari-Leisten.`; $('info').classList.add('show'); };
+  const fsDraw = () => { $('fsBtn').textContent = isFs() ? '✕' : '⛶'; root.classList.toggle('fs', isFs()); };
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('fsBtn').style.display = 'none';
+  $('fsBtn').addEventListener('click', () => {
+    try {
+      if (isFs()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!req) return fsHint();
+      const p = req.call(root); if (p && p.catch) p.catch(fsHint);
+      setTimeout(() => { if (!isFs()) fsHint(); }, 700); // still abgelehnt (z. B. im eingebetteten Rahmen)
+    } catch (e) { fsHint(); }
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, fsDraw));
+  // iPad beendet Vollbild, wenn ein Wisch nach unten nichts mehr zu scrollen findet (Liste ganz oben / Stelle ohne Scrollen).
+  // Kniff: Scrollbereiche nie exakt am Rand stehen lassen (1 px Luft) + Wischen auf nicht scrollbaren Stellen abfangen.
+  const fsOn = () => root.classList.contains('fs');
+  const keepOffEdge = el => { const fix = () => { if (!fsOn()) return; const max = el.scrollHeight - el.clientHeight; if (max < 2) return;
+      if (el.scrollTop <= 0) el.scrollTop = 1; else if (el.scrollTop >= max) el.scrollTop = max - 1; };
+    el.addEventListener('touchstart', fix, { passive: true }); el.addEventListener('scroll', fix, { passive: true }); };
+  ['main', '#panes', '#mapPane'].forEach(q => keepOffEdge(document.querySelector(q)));
+  const canScroll = n => n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY);
+  document.addEventListener('touchmove', e => {
+    if (!fsOn()) return;
+    for (let n = e.target; n && n !== document.body; n = n.parentElement) if (n.id === 'map' || n.tagName === 'INPUT' || canScroll(n)) return;
+    e.preventDefault();
+  }, { passive: false });
+
+  // ---- Rechner ----
+  const fields = ['hdg', 'tmin', 'tsec', 'gs', 'slat', 'slon', 'q1', 'q2', 'xlat', 'xlon'];
+  const vals = store.get('calc') || {};
+  let s2 = vals.s2 || 'IBNW', m2 = vals.m2 || 'QDM';
+  fields.forEach(f => { if (vals[f] != null) $(f).value = vals[f]; $(f).addEventListener('input', update); });
+  document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+    const [f, d] = b.dataset.d.split(':'), el = $(f);
+    let v = (parseFloat(el.value) || 0) + Number(d);
+    if (f === 'hdg') v = N.n360(v - 1) + 1; // 1..360
+    if (f === 'tmin') v = Math.max(0, v);
+    el.value = v; update();
+  }));
+  function seg(id, get, set) {
+    const btns = [...$(id).querySelectorAll('button')];
+    const draw = () => btns.forEach(b => b.classList.toggle('on', b.dataset.v === get()));
+    btns.forEach(b => b.addEventListener('click', () => { set(b.dataset.v); draw(); update(); }));
+    draw();
+  }
+  seg('s2', () => s2, v => { s2 = v; }); seg('m2', () => m2, v => { m2 = v; });
+  const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : null; };
+  const deg1 = x => N.fx(x, 1) + '°';
+  let current = null, steps = N.flightSteps(null);
+
+  function update() {
+    store.set('calc', { ...Object.fromEntries(fields.map(f => [f, $(f).value])), s2, m2 });
+    const hdg = num('hdg'), t = (num('tmin') || 0) + (num('tsec') || 0) / 60, gs = num('gs') || 100;
+    const sl = num('slat'), so = num('slon');
+    const start = sl && so ? { name: 'Startpunkt', lat: sl, lon: so } : N.P.DB457;
+    current = hdg != null && t > 0 ? N.plan({ hdg: N.n360(hdg), t, gs, start }) : null;
+    steps = N.flightSteps(current, s2, m2);
+    const S2 = N.ST2[s2];
+    $('s2txt').textContent = `${S2.txt} – ${m2 === 'DME' ? 'DME-Entfernung' : 'Peilung (QDM)'}`;
+    $('q2l').textContent = m2 === 'DME' ? `DME ${s2} ${S2.f} (NM)` : `${s2} ${S2.f} BRG2 (°)`;
+    const pl = current;
+    if (!pl) {
+      $('calcOut').innerHTML = '<div class="box note">Steuerkurs und Dauer eingeben – dann erscheinen Koppelpunkt, Soll-Peilungen und der neue Kurs nach UBURU.</div>';
+      $('fixOut').innerHTML = ''; $('xOut').innerHTML = '';
+    } else {
+      const K = pl.K, st = pl.st;
+      const row = (id, f) => { const v = st[id], on = id === 'KLF' || id === s2; return `<tr style="${on ? 'background:#0c2a43;font-weight:700' : 'opacity:.55'}"><td>${id}${id === s2 ? ' ★' : ''}</td><td class="n">${f}</td><td class="n">${N.hdg3(v.qdm)}</td><td class="n">${N.hdg3(v.radial)}</td><td class="n">${N.fx(v.dist, 1)} NM</td></tr>`; };
+      const icpt = Math.round(pl.intercept.angle);
+      $('calcOut').innerHTML = `
+      <div class="box"><div class="note">Neuer Kurs vom Koppelpunkt nach UBURU</div>
+        <div class="huge">${N.hdg3(pl.toU.kmg)} mg</div>
+        <div>${deg1(pl.toU.krw)} rw · <b>${N.fx(pl.toU.s, 2)} NM</b> · <b>${N.mmss(pl.toU.t)} min</b> · Kurve <b>${pl.after.dir} ${Math.round(pl.after.angle)}°</b></div>
+        <div class="note">Anschneiden Localizer 244° bei UBURU: ${icpt}° ${icpt > 45 ? '<span class="wrn">– groß! Kurve rechtzeitig einleiten.</span>' : '<span class="ok">ok</span>'}</div>
+        <hr style="border-color:#25324d"><div class="note">Danach UBURU → Schwelle 24R</div>
+        <div class="mid">244° mg · ILS</div><div>248,8° rw · 11,9 NM · ${N.mmss(N.FINAL.t)} min bei 100 kt (${N.mmss(60 * N.FINAL.s / N.APP_GS)} bei 80 kt)</div>
+        <div class="note">Restflugzeit Koppelpunkt → Schwelle: <b>${N.mmss(pl.toU.t + N.FINAL.t)}</b> · Gesamt ab Start ca. <b>${N.mmss(pl.total)}</b></div></div>
+      <div class="box"><div class="note">Koppelpunkt nach ${N.mmss(pl.v.t)} min auf ${N.hdg3(pl.v.hdg)} (Kurve von ${N.hdg3(N.LEGS[3].hdg)}: ${pl.turnIn.dir} ${Math.round(pl.turnIn.angle)}°)</div>
+        <div class="mid">${N.pos(K)}</div><div>${N.dec(K)} <span class="note">← mit X-Plane-Anzeige vergleichen</span></div></div>
+      <div class="box"><b>Soll-Werte für die Kreuzpeilung am Koppelpunkt</b> <span class="note">(★ = dein 2. Funkfeuer)</span>
+        <table><tr><th>Station</th><th>Freq.</th><th>QDM (BRG)</th><th>Radial FROM</th><th>DME</th></tr>
+        ${row('KLF', '115,15')}${row('IBNW', '109,90')}${row('BBI', '114,10')}${row('FWE', '113,30')}</table>
+        <p class="note">BRG-Nadel zeigt QDM. Radial = QDM + 180°. DME ist Schrägentfernung (bei 4000 ft ab 5 NM vernachlässigbar).</p></div>
+      <details class="box"><summary><b>Rechenweg (für das Flugprotokoll)</b></summary><pre>s    = ${pl.v.gs} kt · ${N.fx(pl.v.t, 3)} min / 60     = ${N.fx(K.s, 3)} NM
+K rw = ${N.hdg3(pl.v.hdg)} + 5°                    = ${deg1(K.krw)}
+ΔN   = s · cos(K rw)                 = ${N.fx(K.dN, 3)} NM
+ΔE   = s · sin(K rw)                 = ${N.fx(K.dE, 3)} NM
+φ₂   = ${N.fx(pl.start.lat, 5)} + ΔN/60           = ${N.fx(K.lat, 5)}°
+λ₂   = ${N.fx(pl.start.lon, 5)} + ΔE/(60·cos ${N.fx(K.m, 5)}) = ${N.fx(K.lon, 5)}°
+
+Nach UBURU (${N.fx(N.P.UBURU.lat, 5)} / ${N.fx(N.P.UBURU.lon, 5)}):
+ΔN = ${N.fx(pl.toU.dN, 3)} NM   ΔE = ${N.fx(pl.toU.dE, 3)} NM
+s  = ${N.fx(pl.toU.s, 2)} NM    K rw = ${deg1(pl.toU.krw)}   K mg = ${deg1(pl.toU.kmg)}
+t  = 60 · s / ${pl.v.gs} = ${N.mmss(pl.toU.t)} min</pre></details>`;
+      fixCalc(pl); xCalc();
+    }
+    drawMap(); renderBar(); tick();
+  }
+
+  function fromHere(p, label) {
+    const l = N.leg(p, N.P.UBURU, (current && current.v.gs) || 100), d = N.leg(current.K, p);
+    return `<div class="box"><b>${label}:</b> ${N.pos(p)}<br>
+      Abstand zum Koppelpunkt: <b class="${d.s > 1 ? 'wrn' : 'ok'}">${N.fx(d.s, 2)} NM</b> (Richtung ${N.hdg3(d.kmg)} mg)<br>
+      Kurs von hier nach UBURU: <b class="mid" style="font-size:22px">${N.hdg3(l.kmg)} mg</b> · ${N.fx(l.s, 2)} NM · ${N.mmss(l.t)} min</div>`;
+  }
+  function fixCalc(pl) {
+    current.fix = null;
+    const q1 = num('q1'), q2 = num('q2');
+    if (q1 == null || q2 == null) { $('fixOut').innerHTML = ''; return; }
+    const st = N.P[s2];
+    const f = m2 === 'DME' ? N.lineDme(N.P.KLF, q1, st, q2, pl.K) : N.intersect(N.P.KLF, q1, st, q2);
+    if (!f) { $('fixOut').innerHTML = '<div class="box warn">Kein Schnittpunkt – Standlinien fast parallel oder Werte prüfen (QDM = Kurs ZUR Station, DME in NM).</div>'; return; }
+    current.fix = f;
+    const warn = f.cut != null && f.cut < 30 ? `<div class="box warn">Schnittwinkel nur ${Math.round(f.cut)}° – Ergebnis ungenau. Besser das andere Funkfeuer nehmen (Umschalter oben).</div>` : '';
+    $('fixOut').innerHTML = warn + fromHere(f, 'Position aus Kreuzpeilung');
+  }
+  function xCalc() {
+    const la = num('xlat'), lo = num('xlon');
+    $('xOut').innerHTML = la && lo && current ? fromHere({ lat: la, lon: lo }, 'Position laut X-Plane') : '';
+  }
+
+  // ---- Flugmodus: Stoppuhr fuehrt durch die Strecke ----
+  let fs = store.get('flight') || { cur: 0, legStart: 0, fired: {} };
+  const fsSave = () => store.set('flight', fs);
+  function resetFlight() { fs = { cur: 0, legStart: 0, fired: {} }; fsSave(); hideOverlay(); renderBar(); }
+  const running = () => !!swStart || swNow() > 0;
+  const done = () => fs.cur >= 7;
+
+  function renderBar() {
+    const bar = $('fbar');
+    if (!running()) {
+      bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:#38bdf8">▶</div><div><div class="fb-set">Flugmodus bereit</div>
+        <div class="fb-next">Beim Losrollen oben rechts ▶ drücken. Dann zeigt dir die Seite jeden Abschnitt, das Flugzeug fliegt mit und du wirst vor jedem Kurswechsel gewarnt.</div></div></div>`;
+      return;
+    }
+    if (done()) { bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:#4ade80">✓</div><div class="fb-set">Gelandet – gut gemacht!</div></div>`; return; }
+    const st = steps[fs.cur];
+    if (!st) {
+      bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:#a78bfa">5</div><div><div class="fb-set">Kursvorgabe fehlt</div><div class="fb-next">Steuerkurs und Dauer im Tab „Kursvorgabe“ eintragen.</div></div></div>
+        <div class="fb-btns" style="margin-top:8px"><button onclick="location.hash='#calc'">Kursvorgabe öffnen</button></div>`;
+      return;
+    }
+    bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:${st.color}">${st.n}</div>
+      <div><div class="fb-set">${st.set}</div><div class="fb-next">→ ${st.arrive.name}: ${st.arrive.actions[0]}</div></div>
+      <div class="fb-rem"><span id="fbRem"></span><small>bis ${st.arrive.name}</small></div></div>
+      <div class="fb-prog"><i id="fbProg" style="background:${st.color};width:0"></i></div>
+      <div class="fb-dur">${st.during.map(d => `<span>${d}</span>`).join('')}</div>
+      <div class="fb-btns"><button id="fbBack" aria-label="Einen Abschnitt zurück">◀</button><button id="fbSnooze">+30 s</button><button id="fbOk" class="pri" style="flex:3">✓ ${st.arrive.name} erreicht</button></div>`;
+    $('fbOk').onclick = () => arrive();
+    $('fbSnooze').onclick = snooze;
+    $('fbBack').onclick = () => { fs.cur = Math.max(0, fs.cur - 1); fs.legStart = swNow(); fsSave(); hideOverlay(); renderBar(); tick(); focusCurrent(); };
+  }
+  function snooze() { fs.legStart += 30000; fsSave(); hideOverlay(); tick(); }
+  function next() { fs.cur++; fs.legStart = swNow(); fsSave(); hideOverlay(); renderBar(); tick(); focusCurrent(); }
+  // Rechte Seite springt zum aktuellen Abschnitt (Route: Streckenkarte, Checklisten: passende Phase)
+  const PHASE = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 5 };
+  function focusCurrent() {
+    const tab = (location.hash || '#route').slice(1), n = done() ? 8 : (steps[fs.cur] || { n: 5 }).n;
+    let el = null;
+    if (tab === 'route') el = document.querySelectorAll('.legcard')[Math.min(n, 7) - 1];
+    if (tab === 'check') { el = document.querySelectorAll('.phase')[PHASE[n]]; if (el) el.open = true; }
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  // Ankunftsfenster: was JETZT zu tun ist; bei DB457 direkt die Kursvorgabe eingeben
+  function arrive() {
+    const st = steps[fs.cur]; if (!st) return;
+    const ov = $('overlay');
+    const input = st.arrive.input ? `<div class="box"><b>Vorgabe der Prüferin</b>
+        <div class="inrow"><label>Steuerkurs</label><input id="ovH" inputmode="numeric" value="${$('hdg').value}"><span>° mg</span></div>
+        <div class="inrow"><label>Dauer</label><input id="ovM" inputmode="numeric" style="width:80px" value="${$('tmin').value}"><span>min</span><input id="ovS" inputmode="numeric" style="width:80px" value="${$('tsec').value}"><span>s</span></div>
+        <div class="inrow"><label>2. Funkfeuer</label><b>${N.ST2[s2].txt}</b>&nbsp;<span class="note">(ändern im Tab „Kursvorgabe“)</span></div></div>` : '';
+    ov.innerHTML = `<div class="ov"><h2>${st.arrive.last ? 'Landung' : st.arrive.name + ' – Kurs wechseln!'}</h2><div class="ovsub">Jetzt erledigen:</div>
+      <ol>${st.arrive.actions.map(a => `<li>${a}</li>`).join('')}</ol>${input}
+      <div class="fb-btns"><button id="ovLater">Noch nicht da (+30 s)</button><button id="ovGo" class="pri" style="flex:2">✓ Erledigt – weiter</button></div><p id="ovErr" class="bad"></p></div>`;
+    ov.classList.add('show');
+    $('ovLater').onclick = snooze;
+    $('ovGo').onclick = () => {
+      if (st.arrive.input) {
+        $('hdg').value = $('ovH').value; $('tmin').value = $('ovM').value; $('tsec').value = $('ovS').value; update();
+        if (!current) { $('ovErr').textContent = 'Bitte Steuerkurs und Dauer eintragen.'; return; }
+      }
+      next();
+    };
+  }
+  function hideOverlay() { $('overlay').classList.remove('show'); }
+
+  function tick() {
+    $('sw').textContent = clock(swNow()); $('swBtn').textContent = swStart ? '❚❚' : '▶︎';
+    const svg = $('map'), plane = $('plane'), gp = $('gpPlane'), al = $('alert');
+    const st = running() && !done() ? steps[fs.cur] : null;
+    svg.classList.toggle('flying', !!st);
+    svg.querySelectorAll('[data-leg]').forEach(e => e.classList.toggle('cur', !!st && e.dataset.leg === String(st.n)));
+    document.querySelectorAll('.legcard').forEach((c, i) => c.classList.toggle('cur', !!st && i === st.n - 1));
+    if (!st) { plane.style.display = 'none'; gp.style.display = 'none'; al.classList.remove('show'); return; }
+    const remMs = st.dur * 60000 - (swNow() - fs.legStart), frac = Math.min(1, Math.max(0, 1 - remMs / (st.dur * 60000)));
+    // Flugzeug auf der Karte
+    const lat = st.a.lat + (st.b.lat - st.a.lat) * frac, lon = st.a.lon + (st.b.lon - st.a.lon) * frac;
+    plane.style.display = '';
+    plane.setAttribute('transform', `translate(${N.X(lon).toFixed(2)},${N.Y(lat).toFixed(2)}) rotate(${st.hdg.toFixed(1)}) scale(${planeScale().toFixed(3)})`);
+    // Flugzeug im Gleitpfad
+    if (st.n === 6 || st.n === 7) {
+      const d = st.n === 6 ? 11.9 + Math.max(0, remMs) / 3600000 * (current ? current.v.gs : 100) : N.FINAL.s * (1 - frac);
+      const p = N.glidePos(d, st.n === 6 ? 4000 : Math.max(154, N.GP.alt(d)));
+      gp.style.display = ''; gp.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${st.n === 6 ? 0 : 9})`);
+    } else gp.style.display = 'none';
+    // Leiste
+    if ($('fbRem')) { $('fbRem').textContent = remMs > 0 ? clock(remMs) : 'JETZT'; $('fbProg').style.width = (frac * 100).toFixed(1) + '%'; }
+    // Vorwarnung (dringendste zuerst)
+    const pre = st.pre.filter(p => remMs > 0 && remMs <= p.s * 1000).sort((a, b) => a.s - b.s)[0];
+    if (pre) {
+      al.innerHTML = `${pre.text}<small>in ${clock(remMs)} · Abschnitt ${st.n} → ${st.arrive.name}</small>`; al.classList.add('show');
+      const key = `${fs.cur}:${pre.s}`; if (!fs.fired[key]) { fs.fired[key] = 1; fsSave(); beep(1); }
+    } else al.classList.remove('show');
+    // Ankunft
+    if (remMs <= 0 && !$('overlay').classList.contains('show')) {
+      const key = `${fs.cur}:arr:${fs.legStart}`; if (!fs.fired[key]) { fs.fired[key] = 1; fsSave(); beep(3); }
+      arrive();
+    }
+  }
+  setInterval(tick, 250);
+
+  // ---- Karte ----
+  let vb = N.VIEW.split(' ').map(Number);
+  const savedVb = store.get('vb'); if (savedVb) vb = savedVb;
+  const PLANE = '<g id="plane" class="plane" style="display:none"><path d="M0,-1.4 L.25,-.6 L1.4,.1 L1.4,.4 L.25,.15 L.18,.9 L.6,1.2 L.6,1.4 L0,1.25 L-.6,1.4 L-.6,1.2 L-.18,.9 L-.25,.15 L-1.4,.4 L-1.4,.1 L-.25,-.6Z"/></g>';
+  function drawMap() {
+    const old = $('map'); const tmp = document.createElement('div');
+    tmp.innerHTML = N.renderMap(current).replace('</svg>', PLANE + '</svg>');
+    const svg = tmp.firstChild; svg.setAttribute('viewBox', vb.join(' ')); svg.style.setProperty('--k', (vb[2] / VIEW_W).toFixed(4));
+    old.replaceWith(svg); bindMap(svg);
+    $('legs').innerHTML = N.renderLegs(current);
+  }
+  // Flugzeug bleibt beim Zoomen gleich gross auf dem Bildschirm (Groesse relativ zur Ausschnittbreite)
+  const VIEW_W = Number(N.VIEW.split(' ')[2]), planeScale = () => 1.3 * vb[2] / VIEW_W;
+  function setVb(v) { vb = v; const m = $('map'); m.setAttribute('viewBox', vb.map(x => x.toFixed(2)).join(' ')); m.style.setProperty('--k', (vb[2] / VIEW_W).toFixed(4)); store.set('vb', vb); tick(); }
+  function zoom(f, cx, cy) {
+    const [x, y, w, h] = vb; if (cx == null) { cx = x + w / 2; cy = y + h / 2; }
+    const nw = Math.min(90, Math.max(4, w * f)), k = nw / w;
+    setVb([cx - (cx - x) * k, cy - (cy - y) * k, w * k, h * k]);
+  }
+  function toSvg(svg, px, py) { const r = svg.getBoundingClientRect(), s = Math.max(vb[2] / r.width, vb[3] / r.height);
+    const ox = vb[0] + vb[2] / 2 - (r.width * s) / 2, oy = vb[1] + vb[3] / 2 - (r.height * s) / 2;
+    return [ox + (px - r.left) * s, oy + (py - r.top) * s, s]; }
+  function bindMap(svg) {
+    const ptrs = new Map(); let last = null, moved = 0;
+    svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = null; });
+    svg.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId)) return;
+      const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 1) {
+        const [, , s] = toSvg(svg, 0, 0), dx = (e.clientX - prev[0]) * s, dy = (e.clientY - prev[1]) * s;
+        moved += Math.abs(dx) + Math.abs(dy);
+        setVb([vb[0] - dx, vb[1] - dy, vb[2], vb[3]]);
+      } else if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const [cx, cy] = toSvg(svg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (last) zoom(last / d, cx, cy); last = d; moved = 99;
+      }
+    });
+    const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) last = null; };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    svg.addEventListener('wheel', e => { e.preventDefault(); const [cx, cy] = toSvg(svg, e.clientX, e.clientY); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, cx, cy); }, { passive: false });
+    svg.querySelectorAll('.pt').forEach(g => g.addEventListener('click', () => { if (moved < 1.5) info(g.dataset.id); }));
+  }
+  $('zin').addEventListener('click', () => zoom(1 / 1.4));
+  $('zout').addEventListener('click', () => zoom(1.4));
+  $('zreset').addEventListener('click', () => setVb(N.VIEW.split(' ').map(Number)));
+
+  function info(id) {
+    const p = id === 'KOPPEL' ? { ...current.K, name: 'Koppelpunkt' } : id === 'FIX' ? { ...current.fix, name: 'Kreuzpeilungs-Position' } : N.P[id];
+    const k = N.station(p, N.P.KLF), eta = N.ETA[id];
+    const freq = p.freq ? `<br>Frequenz <b>${p.freq} MHz</b> · Kennung ${p.morse}` : '';
+    const klf = id === 'KLF' ? '' : `<br>KLF: QDM ${N.hdg3(k.qdm)} · Radial ${N.hdg3(k.radial)} · DME ${N.fx(k.dist, 1)} NM`;
+    $('info').innerHTML = `<button style="float:right;min-height:36px;min-width:36px;padding:0 10px" onclick="this.parentNode.classList.remove('show')">✕</button>
+      <b>${p.name}</b>${eta != null ? ` · an ${N.mmss(eta)} ab Start` : ''}<br>${N.pos(p)}<br><span class="note">${N.dec(p)}</span>${freq}${klf}${p.src ? `<br><span class="note">Quelle: ${p.src}</span>` : ''}`;
+    $('info').classList.add('show');
+  }
+
+  update();
+})();
+
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>
