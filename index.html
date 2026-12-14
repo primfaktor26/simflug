@@ -147,7 +147,7 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:
 <body>
 <header>
   <div class="top">
-    <div><h1>Simflug EDAZ 25 → BER 24R</h1><div class="sub">C172 G1000 · 100 kt · Missweisung 5° O · UBURU 4000 ft</div></div>
+    <div><h1>Simflug EDAZ 25 → BER 24R</h1><div class="sub">C172 G1000 · 100 kt · Missweisung 5° O · UBURU 4000 ft · <span style="opacity:.7">Stand 14.12., 15:19</span></div></div>
     <div class="clock"><b id="sw">0:00</b><button id="swBtn" class="pri" aria-label="Stoppuhr starten oder anhalten">▶︎</button><button id="swRst" aria-label="Stoppuhr zurücksetzen">⟲</button><button id="fsBtn" aria-label="Vollbild ein oder aus" title="Vollbild">⛶</button></div>
   </div>
   <nav>
@@ -925,7 +925,7 @@ t  = 60 · s / ${pl.v.gs} = ${N.mmss(pl.toU.t)} min</pre></details>`;
     const bar = $('fbar');
     if (!running()) {
       bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:#38bdf8">▶</div><div><div class="fb-set">Flugmodus bereit</div>
-        <div class="fb-next">Beim Losrollen oben rechts ▶ drücken. Dann zeigt dir die Seite jeden Abschnitt, das Flugzeug fliegt mit und du wirst vor jedem Kurswechsel gewarnt.</div></div></div>`;
+        <div class="fb-next">Beim Losrollen oben rechts ▶ drücken. Dann zeigt dir die Seite jeden Abschnitt, das Flugzeug fliegt mit und du wirst vor jedem Kurswechsel gewarnt.</div></div></div>${N.coord('AZ106 (erster Punkt)', N.P.AZ106)}`;
       return;
     }
     if (done()) { bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:#4ade80">✓</div><div class="fb-set">Gelandet – gut gemacht!</div></div>`; return; }
@@ -1078,6 +1078,6 @@ t  = 60 · s / ${pl.v.gs} = ${N.mmss(pl.toU.t)} min</pre></details>`;
 })();
 
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script>if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,once=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!once){once=true;location.reload();}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update();}).catch(function(){});}</script>
 </body>
 </html>
