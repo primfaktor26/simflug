@@ -147,7 +147,7 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:
 <body>
 <header>
   <div class="top">
-    <div><h1>Simflug EDAZ 25 → BER 24R</h1><div class="sub">C172 G1000 · 100 kt · Missweisung 5° O · UBURU 4000 ft · <span style="opacity:.7">Stand 14.12., 15:19</span></div></div>
+    <div><h1>Simflug EDAZ 25 → BER 24R</h1><div class="sub">C172 G1000 · 100 kt · Missweisung 5° O · UBURU 4000 ft · <span style="opacity:.7">Stand 14.12., 15:28</span></div></div>
     <div class="clock"><b id="sw">0:00</b><button id="swBtn" class="pri" aria-label="Stoppuhr starten oder anhalten">▶︎</button><button id="swRst" aria-label="Stoppuhr zurücksetzen">⟲</button><button id="fsBtn" aria-label="Vollbild ein oder aus" title="Vollbild">⛶</button></div>
   </div>
   <nav>
@@ -206,7 +206,7 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:
     <label class="ck"><input type="checkbox"><span>Höhenmesser zeigt ca. <b>150 ft</b> (Platzhöhe EDAZ)</span></label>
     <div class="sep">Funknavigation</div>
     <label class="ck"><input type="checkbox"><span>NAV1 <b>115,15 MHz KLF</b> · Kennung hören <b class="mo">−·− ·−·· ··−·</b></span></label>
-    <label class="ck"><input type="checkbox"><span>NAV2 <b>109,90 MHz IBNW</b> (ILS 24R Nordbahn) · Kennung <b class="mo">·· −··· −· ·−−</b></span></label>
+    <label class="ck"><input type="checkbox"><span>NAV2 auf dein <b>2. Funkfeuer</b> für die Kreuzpeilung: <b data-s2="f">109,90 MHz IBNW</b> · Kennung <b class="mo" data-s2="m">·· −··· −· ·−−</b><i class="why">Auswahl IBNW / BBI / FWE im Tab „Kursvorgabe“. Auf das ILS stellst du erst am Koppelpunkt um.</i></span></label>
     <label class="ck"><input type="checkbox"><span>CRS NAV1 auf <b>097°</b> vorwählen (für AZ108 → KLF)</span></label>
     <label class="ck"><input type="checkbox"><span>PFD: BRG1 = NAV1 (KLF), BRG2 = NAV2 einschalten</span></label>
     <label class="ck"><input type="checkbox"><span>X-Plane-Koordinatenanzeige an (Data Output → Lat/Lon → Show in Cockpit)</span></label>
@@ -257,11 +257,11 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:
     <label class="ck"><input type="checkbox"><span>Ablesewerte mit Sollwerten vergleichen (Rechner → „Kreuzpeilung auswerten“)</span></label>
     <label class="ck"><input type="checkbox"><span>Position mit X-Plane-Anzeige vergleichen</span></label>
     <label class="ck"><input type="checkbox"><span>HDG-Bug auf <b>neuen Kurs nach UBURU</b> · 4000 ft halten</span></label>
-    <label class="ck"><input type="checkbox"><span>Falls BBI oder FWE genutzt: NAV2 zurück auf <b>109,90 IBNW</b></span></label>
+    <label class="ck"><input type="checkbox"><span>Am Koppelpunkt nach dem Ablesen: <b>NAV2 auf 109,90 MHz IBNW</b> (ILS 24R) umstellen · Kennung <b class="mo">·· −··· −· ·−−</b></span></label>
   </details>
 
   <details class="phase"><summary>5 · ILS-Anflug 24R (Nordbahn) <span class="cnt"></span></summary>
-    <label class="ck"><input type="checkbox"><span>ILS-Frequenz <b>109,90 MHz IBNW</b> prüfen/einstellen, Kennung hören</span></label>
+    <label class="ck"><input type="checkbox"><span><b>NAV2 auf 109,90 MHz IBNW</b> (ILS 24R) umgestellt? Kennung <b class="mo">·· −··· −· ·−−</b> hören <i class="why">Ohne diese Frequenz kann der Autopilot den ILS-Anflug nicht fliegen.</i></span></label>
     <label class="ck"><input type="checkbox"><span>CRS NAV2 auf <b>244°</b> · CDI auf <b>LOC2</b> (grün)</span></label>
     <label class="ck"><input type="checkbox"><span>Vor UBURU: <b>HDG Off, VS Off, Approach (APR) On</b> <i class="why">LOC/GS weiß = armed, grün = captured. Höhe 4000 ft muss stehen.</i></span></label>
     <label class="ck"><input type="checkbox"><span>UBURU (12,1 DME IBNW): <b>GS captured</b> grün</span></label>
@@ -670,10 +670,11 @@ t  = 60·s / 100 kt     = ${fx(c.t, 3)} min = ${mmss(c.t)}</pre>${user || ''}</d
       steps.push(
         { n: 5, a: pl.start, b: pl.K, dur: pl.v.t, color: '#a78bfa', set: `HDG-Bug ${hdg3(pl.v.hdg)} (Vorgabe)`,
           during: [`Neuer Kurs nach UBURU: ${hdg3(pl.toU.kmg)}`, `NAV2 = ${S2.txt} · Kennung prüfen`, `Soll: KLF QDM ${hdg3(q.qdm)} · ${S2.id} ${mode === 'DME' ? 'DME ' + fx(z.dist, 1) + ' NM' : 'QDM ' + hdg3(z.qdm)}`, '4000 ft halten'],
-          arrive: { name: 'Koppelpunkt', actions: [`BRG1 KLF ablesen (Soll QDM ${hdg3(q.qdm)})`, second, `HDG-Bug ${hdg3(pl.toU.kmg)} – ${tt(pl.after)}`, 'Ablesewerte in „Kursvorgabe“ eintragen'] } },
+          arrive: { name: 'Koppelpunkt', actions: [`BRG1 KLF ablesen (Soll QDM ${hdg3(q.qdm)})`, second, `HDG-Bug ${hdg3(pl.toU.kmg)} – ${tt(pl.after)}`,
+            S2.id === 'IBNW' ? 'NAV2 bleibt auf 109,90 IBNW (ILS) – passt' : `NAV2 von ${S2.txt} auf 109,90 IBNW (ILS 24R) umstellen · Kennung prüfen`, 'Ablesewerte in „Kursvorgabe“ eintragen'] } },
         { n: 6, a: pl.K, b: P.UBURU, dur: pl.toU.t, color: '#4ade80', set: `HDG-Bug ${hdg3(pl.toU.kmg)} → UBURU`,
-          during: ['4000 ft halten', S2.id === 'IBNW' ? 'NAV2 109,90 IBNW bleibt' : 'NAV2 zurück auf 109,90 IBNW!', 'CRS 244° · CDI auf LOC2'],
-          pre: [{ s: 120, text: 'HDG Off · VS Off · APR On' }, { s: 30, text: 'Gleich UBURU: LOC/GS grün?' }],
+          during: ['4000 ft halten', S2.id === 'IBNW' ? 'NAV2 109,90 IBNW (ILS)' : 'NAV2 auf 109,90 IBNW umgestellt? (ILS)', 'CRS 244° · CDI auf LOC2'],
+          pre: [{ s: 120, text: 'NAV2 109,90 IBNW? · HDG Off · VS Off · APR On' }, { s: 30, text: 'Gleich UBURU: LOC/GS grün?' }],
           arrive: { name: 'UBURU', actions: ['LOC + GS grün (captured)?', 'Gas reduzieren → 90 kt', 'Klappen nach Geschwindigkeit'] } },
         { n: 7, a: P.UBURU, b: P.THR24R, dur: 60 * FINAL.s / APP_GS, color: '#f8fafc', set: 'ILS 24R · APR · 244°',
           during: ['80 kt → Klappen 10°', '75 kt → Klappen 20°', '70–65 kt → Klappen 30°', 'Sinkrate ≈ 420 ft/min'],
@@ -853,6 +854,8 @@ if (typeof module === 'object') module.exports = NAV;
     steps = N.flightSteps(current, s2, m2);
     const S2 = N.ST2[s2];
     $('s2txt').textContent = `${S2.txt} – ${m2 === 'DME' ? 'DME-Entfernung' : 'Peilung (QDM)'}`;
+    document.querySelectorAll('[data-s2=f]').forEach(e => { e.textContent = `${S2.f} MHz ${S2.id}`; });
+    document.querySelectorAll('[data-s2=m]').forEach(e => { e.textContent = N.P[s2].morse.replace(/\s+/g, ' '); });
     $('q2l').textContent = m2 === 'DME' ? `DME ${s2} ${S2.f} (NM)` : `${s2} ${S2.f} BRG2 (°)`;
     const pl = current;
     if (!pl) {
