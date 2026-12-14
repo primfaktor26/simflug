@@ -45,6 +45,11 @@ html.fs main{flex:1 1 0;min-height:0;height:0;overflow-y:auto;overscroll-behavio
 .fb-rem small{display:block;font:500 12px -apple-system,sans-serif;color:var(--mut)}
 .fb-dur{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0;font-size:14px}
 .fb-dur span{background:#16223b;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.co{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;background:#0b2238;border:1px solid #1e4a6e;border-radius:10px;padding:6px 10px;margin:6px 0}
+.co .co-n{font-size:13px;color:#7dd3fc;font-weight:700;width:100%}
+.co b{font:700 21px ui-monospace,Menlo,monospace;color:#f0f9ff;letter-spacing:.3px}
+.co small{font:500 14px ui-monospace,Menlo,monospace;color:var(--mut)}
+.ov .co b{font-size:24px}
 .fb-btns{display:flex;gap:8px}.fb-btns button{flex:1}
 .fb-prog{height:6px;background:#1d2a44;border-radius:3px;margin-top:6px;overflow:hidden}.fb-prog i{display:block;height:100%}
 #alert{position:absolute;left:10px;right:70px;top:10px;display:none;background:#facc15;color:#1a1300;border-radius:14px;padding:12px 16px;font-size:24px;font-weight:800;box-shadow:0 6px 24px #0008;animation:pulse 1s infinite alternate}
@@ -168,25 +173,25 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:
   <div id="legs"><div class="legcard" style="--c:#fbbf24"><div class="lnum">1</div><div class="lmain">
       <div class="lft">EDAZ Piste 25 → AZ106</div>
       <div class="lvals"><span class="big">237° mg</span><span>241,5° rw</span><span>2,71 NM</span><span>1:38</span><span class="eta">an 1:38</span></div>
-      <div class="lnav">HDG-Bug 237°</div><div class="lalt">Steigen auf 2000 ft (VS +750)</div></div></div><div class="legcard" style="--c:#fb7185"><div class="lnum">2</div><div class="lmain">
+      <div class="lnav">HDG-Bug 237°</div><div class="lalt">Steigen auf 2000 ft (VS +750)</div><div class="co"><span class="co-n">Ziel AZ106</span><b>52,18544 N&nbsp;&nbsp;13,10064 E</b><small>N 52°11'07,6"  E 13°06'02,3"</small></div></div></div><div class="legcard" style="--c:#fb7185"><div class="lnum">2</div><div class="lmain">
       <div class="lft">AZ106 → AZ108</div>
       <div class="lvals"><span class="big">173° mg</span><span>178,3° rw</span><span>6,31 NM</span><span>3:47</span><span class="eta">an 5:25</span></div>
-      <div class="lnav">HDG-Bug 173°</div><div class="lalt">2000 ft</div></div></div><div class="legcard" style="--c:#e879f9"><div class="lnum">3</div><div class="lmain">
+      <div class="lnav">HDG-Bug 173°</div><div class="lalt">2000 ft</div><div class="co"><span class="co-n">Ziel AZ108</span><b>52,08031 N&nbsp;&nbsp;13,10586 E</b><small>N 52°04'49,1"  E 13°06'21,1"</small></div></div></div><div class="legcard" style="--c:#e879f9"><div class="lnum">3</div><div class="lmain">
       <div class="lft">AZ108 → KLF</div>
       <div class="lvals"><span class="big">097° mg</span><span>102,2° rw</span><span>17,27 NM</span><span>10:22</span><span class="eta">an 15:47</span></div>
-      <div class="lnav">NAV1 115,15 KLF · CRS 097° TO · CDI VOR1</div><div class="lalt">2000 ft</div></div></div><div class="legcard" style="--c:#22d3ee"><div class="lnum">4</div><div class="lmain">
+      <div class="lnav">NAV1 115,15 KLF · CRS 097° TO · CDI VOR1</div><div class="lalt">2000 ft</div><div class="co"><span class="co-n">Ziel KLF</span><b>52,01947 N&nbsp;&nbsp;13,56335 E</b><small>N 52°01'10,1"  E 13°33'48,1"</small></div></div></div><div class="legcard" style="--c:#22d3ee"><div class="lnum">4</div><div class="lmain">
       <div class="lft">KLF → DB457</div>
       <div class="lvals"><span class="big">037° mg</span><span>42,4° rw</span><span>43,31 NM</span><span>25:59</span><span class="eta">an 41:46</span></div>
-      <div class="lnav">NAV1 KLF · CRS 037° FROM · DB457 bei DME 43,3</div><div class="lalt">nach KLF auf 4000 ft (VS +500)</div></div></div><div class="legcard" style="--c:#a78bfa"><div class="lnum">5</div><div class="lmain">
+      <div class="lnav">NAV1 KLF · CRS 037° FROM · DB457 bei DME 43,3</div><div class="lalt">nach KLF auf 4000 ft (VS +500)</div><div class="co"><span class="co-n">Ziel DB457</span><b>52,55268 N&nbsp;&nbsp;14,35864 E</b><small>N 52°33'09,6"  E 14°21'31,1"</small></div></div></div><div class="legcard" style="--c:#a78bfa"><div class="lnum">5</div><div class="lmain">
       <div class="lft">DB457 → Koppelpunkt</div>
       <div class="lvals"><span class="big">HDG ?</span><span>gibt Prüferin vor</span><span>–</span><span>Zeit ?</span><span class="eta"></span></div>
-      <div class="lnav">→ Tab „Kursvorgabe“ ausfüllen</div><div class="lalt">4000 ft</div></div></div><div class="legcard" style="--c:#4ade80"><div class="lnum">6</div><div class="lmain">
+      <div class="lnav">→ Tab „Kursvorgabe“ ausfüllen</div><div class="lalt">4000 ft</div><div class="co"><span class="co-n">Ziel Koppelpunkt</span><small>wird nach Eingabe der Kursvorgabe berechnet</small></div></div></div><div class="legcard" style="--c:#4ade80"><div class="lnum">6</div><div class="lmain">
       <div class="lft">Koppelpunkt → UBURU</div>
       <div class="lvals"><span class="big">?</span><span>wird berechnet</span><span>–</span><span>–</span><span class="eta"></span></div>
-      <div class="lnav">HDG-Bug</div><div class="lalt">4000 ft</div></div></div><div class="legcard" style="--c:#f8fafc"><div class="lnum">7</div><div class="lmain">
+      <div class="lnav">HDG-Bug</div><div class="lalt">4000 ft</div><div class="co"><span class="co-n">Ziel UBURU</span><b>52,44825 N&nbsp;&nbsp;13,82519 E</b><small>N 52°26'53,7"  E 13°49'30,7"</small></div></div></div><div class="legcard" style="--c:#f8fafc"><div class="lnum">7</div><div class="lmain">
       <div class="lft">UBURU → BER Schwelle 24R</div>
       <div class="lvals"><span class="big">244° mg</span><span>248,8° rw</span><span>11,9 NM</span><span>7:08</span><span class="eta"></span></div>
-      <div class="lnav">NAV2 109,90 IBNW · CRS 244° · APR</div><div class="lalt">Gleitpfad 3° von 4000 ft</div></div></div></div>
+      <div class="lnav">NAV2 109,90 IBNW · CRS 244° · APR</div><div class="lalt">Gleitpfad 3° von 4000 ft</div><div class="co"><span class="co-n">Ziel Schwelle 24R</span><b>52,37652 N&nbsp;&nbsp;13,52204 E</b><small>N 52°22'35,5"  E 13°31'19,4"</small></div></div></div></div>
   <div class="box"><b>UBURU</b> (Endanflugpunkt ILS 24R, 4000 ft): N 52°26'53,7"  E 13°49'30,7"<br><span class="note">52,44825 N / 13,82519 E · 12,1 DME IBNW · 11,9 NM bis Schwelle</span></div>
   <div class="box"><b>Schwelle 24R:</b> N 52°22'35,5"  E 13°31'19,4" · Höhe 154 ft</div>
 </section>
@@ -592,21 +597,24 @@ const NAV = (() => {
       <div class="lvals"><span class="big">${hdg}</span><span>${krw}</span><span>${s}</span><span>${t}</span><span class="eta">${eta}</span></div>
       <div class="lnav">${nav}</div><div class="lalt">${alt}</div>${extra}</div></div>`;
   }
+  // Zielkoordinaten zum Abgleich mit der X-Plane-Anzeige: Dezimalgrad gross (wie X-Plane), DMS klein
+  const coord = (name, p) => p ? `<div class="co"><span class="co-n">Ziel ${esc(name)}</span><b>${fx(p.lat, 5)} N&nbsp;&nbsp;${fx(p.lon, 5)} E</b><small>${pos(p)}</small></div>`
+    : `<div class="co"><span class="co-n">Ziel ${esc(name)}</span><small>wird nach Eingabe der Kursvorgabe berechnet</small></div>`;
   function renderLegs(pl) {
     let h = '';
     LEGS.forEach(L => {
       const c = L.calc;
-      h += legRow(L.id, P[L.a].name, P[L.b].name, L.color, `${hdg3(L.hdg)} mg`, `${fx(L.krw || c.krw, 1)}° rw`, `${fx(c.s, 2)} NM`, mmss(c.t), `an ${mmss(ETA[L.b])}`, L.nav, L.alt);
+      h += legRow(L.id, P[L.a].name, P[L.b].name, L.color, `${hdg3(L.hdg)} mg`, `${fx(L.krw || c.krw, 1)}° rw`, `${fx(c.s, 2)} NM`, mmss(c.t), `an ${mmss(ETA[L.b])}`, L.nav, L.alt, coord(P[L.b].name, P[L.b]));
     });
     if (pl) {
-      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', `${hdg3(pl.v.hdg)} mg`, `${fx(pl.K.krw, 1)}° rw`, `${fx(pl.K.s, 2)} NM`, mmss(pl.v.t), `an ${mmss(ETA.DB457 + pl.v.t)}`, 'HDG-Bug · Kursvorgabe Prüferin', '4000 ft');
-      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', `${hdg3(pl.toU.kmg)} mg`, `${fx(pl.toU.krw, 1)}° rw`, `${fx(pl.toU.s, 2)} NM`, mmss(pl.toU.t), `an ${mmss(ETA.DB457 + pl.v.t + pl.toU.t)}`, `HDG-Bug ${hdg3(pl.toU.kmg)} · Kurve ${pl.after.dir} ${Math.round(pl.after.angle)}°`, '4000 ft halten');
+      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', `${hdg3(pl.v.hdg)} mg`, `${fx(pl.K.krw, 1)}° rw`, `${fx(pl.K.s, 2)} NM`, mmss(pl.v.t), `an ${mmss(ETA.DB457 + pl.v.t)}`, 'HDG-Bug · Kursvorgabe Prüferin', '4000 ft', coord('Koppelpunkt', pl.K));
+      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', `${hdg3(pl.toU.kmg)} mg`, `${fx(pl.toU.krw, 1)}° rw`, `${fx(pl.toU.s, 2)} NM`, mmss(pl.toU.t), `an ${mmss(ETA.DB457 + pl.v.t + pl.toU.t)}`, `HDG-Bug ${hdg3(pl.toU.kmg)} · Kurve ${pl.after.dir} ${Math.round(pl.after.angle)}°`, '4000 ft halten', coord('UBURU', P.UBURU));
     } else {
-      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', 'HDG ?', 'gibt Prüferin vor', '–', 'Zeit ?', '', '→ Tab „Kursvorgabe“ ausfüllen', '4000 ft');
-      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', '?', 'wird berechnet', '–', '–', '', 'HDG-Bug', '4000 ft');
+      h += legRow(5, 'DB457', 'Koppelpunkt', '#a78bfa', 'HDG ?', 'gibt Prüferin vor', '–', 'Zeit ?', '', '→ Tab „Kursvorgabe“ ausfüllen', '4000 ft', coord('Koppelpunkt', null));
+      h += legRow(6, 'Koppelpunkt', 'UBURU', '#4ade80', '?', 'wird berechnet', '–', '–', '', 'HDG-Bug', '4000 ft', coord('UBURU', P.UBURU));
     }
     const tot = pl ? `an ${mmss(pl.total)}` : '';
-    h += legRow(7, 'UBURU', 'BER Schwelle 24R', '#f8fafc', `${hdg3(LOC_MAG)} mg`, `${fx(LOC_TRUE, 1)}° rw`, `${fx(FINAL.s, 1)} NM`, mmss(FINAL.t), tot, 'NAV2 109,90 IBNW · CRS 244° · APR', 'Gleitpfad 3° von 4000 ft');
+    h += legRow(7, 'UBURU', 'BER Schwelle 24R', '#f8fafc', `${hdg3(LOC_MAG)} mg`, `${fx(LOC_TRUE, 1)}° rw`, `${fx(FINAL.s, 1)} NM`, mmss(FINAL.t), tot, 'NAV2 109,90 IBNW · CRS 244° · APR', 'Gleitpfad 3° von 4000 ft', coord('Schwelle 24R', P.THR24R));
     return h;
   }
 
@@ -704,7 +712,7 @@ t  = 60·s / 100 kt     = ${fx(c.t, 3)} min = ${mmss(c.t)}</pre>${user || ''}</d
   }
   const glidePos = (d, a) => ({ x: gx(Math.min(GP.d0, Math.max(-0.5, d))), y: gy(a) });
 
-  return { ST2, APP_GS, CLIMB_GS, flightSteps, renderGlide, glidePos, GP, X, Y, VAR, GS, LOC_TRUE, LOC_MAG, P, LEGS, ETA, FINAL, RWY_EDAZ, n360, leg, move, dead, station, intersect, lineDme, turn, plan, fx, hdg3, mmss, dmsStr, pos, dec, renderMap, renderLegs, renderProof, VIEW };
+  return { coord, ST2, APP_GS, CLIMB_GS, flightSteps, renderGlide, glidePos, GP, X, Y, VAR, GS, LOC_TRUE, LOC_MAG, P, LEGS, ETA, FINAL, RWY_EDAZ, n360, leg, move, dead, station, intersect, lineDme, turn, plan, fx, hdg3, mmss, dmsStr, pos, dec, renderMap, renderLegs, renderProof, VIEW };
 })();
 if (typeof module === 'object') module.exports = NAV;
 
@@ -930,6 +938,7 @@ t  = 60 · s / ${pl.v.gs} = ${N.mmss(pl.toU.t)} min</pre></details>`;
     bar.innerHTML = `<div class="fb-top"><div class="fb-n" style="background:${st.color}">${st.n}</div>
       <div><div class="fb-set">${st.set}</div><div class="fb-next">→ ${st.arrive.name}: ${st.arrive.actions[0]}</div></div>
       <div class="fb-rem"><span id="fbRem"></span><small>bis ${st.arrive.name}</small></div></div>
+      ${N.coord(st.arrive.name, st.b)}
       <div class="fb-prog"><i id="fbProg" style="background:${st.color};width:0"></i></div>
       <div class="fb-dur">${st.during.map(d => `<span>${d}</span>`).join('')}</div>
       <div class="fb-btns"><button id="fbBack" aria-label="Einen Abschnitt zurück">◀</button><button id="fbSnooze">+30 s</button><button id="fbOk" class="pri" style="flex:3">✓ ${st.arrive.name} erreicht</button></div>`;
@@ -958,6 +967,7 @@ t  = 60 · s / ${pl.v.gs} = ${N.mmss(pl.toU.t)} min</pre></details>`;
         <div class="inrow"><label>Dauer</label><input id="ovM" inputmode="numeric" style="width:80px" value="${$('tmin').value}"><span>min</span><input id="ovS" inputmode="numeric" style="width:80px" value="${$('tsec').value}"><span>s</span></div>
         <div class="inrow"><label>2. Funkfeuer</label><b>${N.ST2[s2].txt}</b>&nbsp;<span class="note">(ändern im Tab „Kursvorgabe“)</span></div></div>` : '';
     ov.innerHTML = `<div class="ov"><h2>${st.arrive.last ? 'Landung' : st.arrive.name + ' – Kurs wechseln!'}</h2><div class="ovsub">Jetzt erledigen:</div>
+      ${N.coord(st.arrive.name + ' (Soll-Position)', st.b)}
       <ol>${st.arrive.actions.map(a => `<li>${a}</li>`).join('')}</ol>${input}
       <div class="fb-btns"><button id="ovLater">Noch nicht da (+30 s)</button><button id="ovGo" class="pri" style="flex:2">✓ Erledigt – weiter</button></div><p id="ovErr" class="bad"></p></div>`;
     ov.classList.add('show');
